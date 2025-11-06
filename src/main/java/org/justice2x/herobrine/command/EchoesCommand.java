@@ -200,6 +200,8 @@ public final class EchoesCommand {
                                                     return 1;
                                                 })))
                                 )
+                                .then(literal("menu")
+                                        .executes(context -> openConfigMenu(context.getSource())))
                         )
         );
     }
@@ -376,6 +378,43 @@ public final class EchoesCommand {
     private static void setModule(ServerCommandSource source, Identifier identifier, boolean enabled) {
         config().update(cfg -> cfg.moduleToggles().put(identifier.toString(), enabled));
         source.sendFeedback(() -> Text.literal("[Echoes] Module " + identifier + " set to " + (enabled ? "enabled" : "disabled")).formatted(Formatting.GREEN), true);
+    }
+
+    private static int openConfigMenu(ServerCommandSource source) {
+        if (!(source.getEntity() instanceof ServerPlayerEntity player)) {
+            source.sendError(Text.literal("[Echoes] Only players can open the config menu."));
+            return 0;
+        }
+        var config = config().config();
+        source.sendFeedback(() -> Text.literal("=== Echoes Config ===").formatted(Formatting.GOLD), false);
+
+        double currentIntensity = config.globalIntensity();
+        double min = 0.1;
+        double max = 2.5;
+        double step = 0.1;
+        double decrease = Math.max(min, Math.round((currentIntensity - step) * 100.0) / 100.0);
+        double increase = Math.min(max, Math.round((currentIntensity + step) * 100.0) / 100.0);
+
+        source.sendFeedback(() -> Text.literal("Intensity: " + format(currentIntensity) +
+                " (use /echoes config intensity <value>, step ±0.1)").formatted(Formatting.AQUA), false);
+
+        source.sendFeedback(() -> Text.literal("Shrine rituals: " + (config.shrineEnabled() ? "ENABLED" : "DISABLED") +
+                " (toggle with /echoes config shrine enable|disable)").formatted(config.shrineEnabled() ? Formatting.GREEN : Formatting.RED), false);
+
+        source.sendFeedback(() -> Text.literal("Modules:").formatted(Formatting.AQUA), false);
+        Herobrine.encounterDirector().moduleIds().stream()
+                .sorted(Identifier::compareTo)
+                .forEach(id -> {
+                    boolean enabled = config().isModuleEnabled(id.toString());
+                    Text line = Text.literal(" - " + id + ": " + (enabled ? "ENABLED" : "DISABLED") +
+                            " (/echoes config module " + id + " " + (enabled ? "disable" : "enable") + ")")
+                            .formatted(enabled ? Formatting.GREEN : Formatting.RED);
+                    source.sendFeedback(() -> line, false);
+                });
+
+        source.sendFeedback(() -> Text.literal("Use the listed commands to adjust values; changes persist immediately.")
+                .formatted(Formatting.DARK_GRAY), false);
+        return 1;
     }
 
     public static void bootstrap() {

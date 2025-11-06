@@ -27,7 +27,7 @@
 - [ ] Integrate claim-mod APIs and cross-dimension synchronization.
 - [ ] Implement performance telemetry + profiling scripts (<1 ms/tick target validation).
 - [ ] Provide Fabric API/webhook events for external mods + creator tools.
-- [ ] Ship in-game operator config menu to tweak intensity/modules without editing files.
+- [x] Ship in-game operator config menu to tweak intensity/modules without editing files.
 
 ## M4 — Polish & Beta Readiness
 - [ ] Accessibility + intensity controls per player + server overrides.
