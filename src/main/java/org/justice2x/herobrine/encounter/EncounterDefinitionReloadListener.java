@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.config.ConfigService;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -22,9 +23,11 @@ public final class EncounterDefinitionReloadListener implements SimpleSynchronou
 
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     private final EncounterDirector director;
+    private final ConfigService configService;
 
-    public EncounterDefinitionReloadListener(EncounterDirector director) {
+    public EncounterDefinitionReloadListener(EncounterDirector director, ConfigService configService) {
         this.director = director;
+        this.configService = configService;
     }
 
     @Override
@@ -48,5 +51,6 @@ public final class EncounterDefinitionReloadListener implements SimpleSynchronou
                     }
                 });
         director.reload(loaded);
+        configService.onDefinitionsReloaded();
     }
 }

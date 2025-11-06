@@ -14,6 +14,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.config.ConfigService;
 import org.justice2x.herobrine.encounter.EncounterContext;
 import org.justice2x.herobrine.encounter.EncounterDirector;
 import org.justice2x.herobrine.encounter.EncounterPersona;
@@ -164,6 +165,42 @@ public final class EchoesCommand {
                                             int limit = IntegerArgumentType.getInteger(context, "limit");
                                             return showFeed(context.getSource(), limit);
                                         })))
+                        .then(literal("config")
+                                .then(literal("reload")
+                                        .executes(context -> {
+                                            reloadConfig(context.getSource());
+                                            return 1;
+                                        }))
+                                .then(literal("intensity")
+                                        .then(argument("value", DoubleArgumentType.doubleArg(0.1, 3.0))
+                                                .executes(context -> {
+                                                    double value = DoubleArgumentType.getDouble(context, "value");
+                                                    setIntensity(context.getSource(), value);
+                                                    return 1;
+                                                })))
+                                .then(literal("shrine")
+                                        .then(literal("enable").executes(context -> {
+                                            setShrine(context.getSource(), true);
+                                            return 1;
+                                        }))
+                                        .then(literal("disable").executes(context -> {
+                                            setShrine(context.getSource(), false);
+                                            return 1;
+                                        })))
+                                .then(literal("module")
+                                        .then(argument("module", IdentifierArgumentType.identifier())
+                                                .then(literal("enable").executes(context -> {
+                                                    Identifier id = IdentifierArgumentType.getIdentifier(context, "module");
+                                                    setModule(context.getSource(), id, true);
+                                                    return 1;
+                                                }))
+                                                .then(literal("disable").executes(context -> {
+                                                    Identifier id = IdentifierArgumentType.getIdentifier(context, "module");
+                                                    setModule(context.getSource(), id, false);
+                                                    return 1;
+                                                })))
+                                )
+                        )
         );
     }
 
@@ -272,6 +309,10 @@ public final class EchoesCommand {
         return Herobrine.fogMigrationService();
     }
 
+    private static ConfigService config() {
+        return Herobrine.configService();
+    }
+
     private static int showFeed(ServerCommandSource source, int limit) {
         var records = director().recentManifestations(limit);
         if (records.isEmpty()) {
@@ -315,6 +356,26 @@ public final class EchoesCommand {
         }
 
         return result.success() ? 1 : 0;
+    }
+
+    private static void reloadConfig(ServerCommandSource source) {
+        config().reload();
+        source.sendFeedback(() -> Text.literal("[Echoes] Config reloaded from disk.").formatted(Formatting.AQUA), true);
+    }
+
+    private static void setIntensity(ServerCommandSource source, double value) {
+        config().update(cfg -> cfg.setGlobalIntensity(value));
+        source.sendFeedback(() -> Text.literal("[Echoes] Global intensity set to " + format(value)).formatted(Formatting.GREEN), true);
+    }
+
+    private static void setShrine(ServerCommandSource source, boolean enabled) {
+        config().update(cfg -> cfg.setShrineEnabled(enabled));
+        source.sendFeedback(() -> Text.literal("[Echoes] Shrine ritual " + (enabled ? "enabled" : "disabled")).formatted(Formatting.GREEN), true);
+    }
+
+    private static void setModule(ServerCommandSource source, Identifier identifier, boolean enabled) {
+        config().update(cfg -> cfg.moduleToggles().put(identifier.toString(), enabled));
+        source.sendFeedback(() -> Text.literal("[Echoes] Module " + identifier + " set to " + (enabled ? "enabled" : "disabled")).formatted(Formatting.GREEN), true);
     }
 
     public static void bootstrap() {

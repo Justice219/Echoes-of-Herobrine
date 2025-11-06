@@ -13,6 +13,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.config.ConfigService;
 import org.justice2x.herobrine.encounter.EncounterContext;
 import org.justice2x.herobrine.encounter.EncounterDirector;
 
@@ -29,6 +30,10 @@ public final class ShrineRituals {
     public static void register() {
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer)) {
+                return ActionResult.PASS;
+            }
+            ConfigService config = Herobrine.configService();
+            if (!config.shrineEnabled()) {
                 return ActionResult.PASS;
             }
             if (!player.getStackInHand(hand).isOf(Items.FLINT_AND_STEEL)) {

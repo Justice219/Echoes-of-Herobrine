@@ -6,6 +6,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.config.ConfigService;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -28,6 +29,7 @@ public final class EncounterDirector {
     private final Map<EncounterPersona, Double> legacyPersonaWeights = new EnumMap<>(EncounterPersona.class);
     private final ArrayDeque<ManifestationRecord> feed = new ArrayDeque<>(64);
     private long feedSequence = 0L;
+    private ConfigService configService;
 
     public void reload(Map<Identifier, EncounterDefinition> newDefinitions) {
         definitions.clear();
@@ -79,6 +81,12 @@ public final class EncounterDirector {
         if (definition == null) {
             return false;
         }
+        if (configService != null && !configService.isModuleEnabled(id.toString())) {
+            context.source().sendFeedback(() ->
+                            Text.literal("[Echoes] Module '" + id + "' disabled in config.").formatted(Formatting.YELLOW),
+                    false);
+            return false;
+        }
         ServerCommandSource source = context.source();
         String message = "[Echoes] Triggered '" + definition.id() + "' persona=" + definition.persona() +
                 (context.sandboxMode() ? " [sandbox]" : "");
@@ -105,6 +113,10 @@ public final class EncounterDirector {
 
     public Map<EncounterPersona, Double> personaWeights() {
         return Collections.unmodifiableMap(legacyPersonaWeights);
+    }
+
+    public void attachConfigService(ConfigService service) {
+        this.configService = service;
     }
 
     public synchronized java.util.List<ManifestationRecord> recentManifestations(int limit) {
