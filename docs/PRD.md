@@ -38,6 +38,13 @@ Deliver the most advanced, atmospheric, and replayable Herobrine experience on F
 - Runtime config service + chat-driven operator controls (intensity, modules, shrine toggle) are implemented; GUI overlay remains on roadmap.
 - Modrinth deploy automation in place for every build to speed beta iteration.
 
+## Near-Term Deliverables
+- **Shrine & Apparition Loop** – Finalize the shrine summoning flow with a bespoke apparition entity that leverages the dedicated skin, scripted spawn VO/SFX, loot hooks, and deterministic despawn logic tied to encounter director phases.
+- **Encounter Personas v1** – Wire persona-specific behaviors (Watcher sightings, Trickster sabotage, Hunter chases) into the director with config-driven weighting to exercise the migration/command tooling.
+- **Operator UX** – Expand the current chat-based config helper into an interactive UI surface (screen or custom widget) while retaining `/echoes config` parity; document hot-reload semantics.
+- **Manifestation Library** – Stand up an initial pack of scare templates (auditory, environmental, NPC possession) with data-driven parameters so the director can cycle content during internal tests.
+- **Multiplayer Hardening** – Design replication rules for hallucinations/apparitions, add claim-mod shims, and capture load-test targets (<1 ms tick, <5% TPS impact at 30 players).
+
 ## Competitive / Inspiration Notes
 | Mod | Strengths | Gaps to Exploit |
 | --- | --- | --- |
