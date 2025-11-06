@@ -1,0 +1,7 @@
+{
+  "persona": "watcher",
+  "title": "Watcher Ping",
+  "description": "Debug manifestation that confirms the encounter pipeline is wired.",
+  "cooldown_ticks": 600,
+  "weight": 1.0
+}

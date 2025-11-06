@@ -1,0 +1,89 @@
+package org.justice2x.herobrine.encounter;
+
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+import org.justice2x.herobrine.Herobrine;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Central orchestrator that keeps track of registered encounter modules and persona overrides.
+ * Actual manifestation logic will plug into this class over time.
+ */
+public final class EncounterDirector {
+
+    private final Map<Identifier, EncounterDefinition> definitions = new ConcurrentHashMap<>();
+    private final Map<UUID, EncounterPersona> personaOverrides = new ConcurrentHashMap<>();
+    private final Set<UUID> sandboxPlayers = ConcurrentHashMap.newKeySet();
+
+    public void reload(Map<Identifier, EncounterDefinition> newDefinitions) {
+        definitions.clear();
+        definitions.putAll(newDefinitions);
+        if (definitions.isEmpty()) {
+            Herobrine.LOGGER.warn("[Echoes] No encounter definitions found; director will idle until datapack reload.");
+        } else {
+            Herobrine.LOGGER.info("[Echoes] Loaded {} encounter definition(s).", definitions.size());
+        }
+    }
+
+    public Set<Identifier> moduleIds() {
+        return Collections.unmodifiableSet(definitions.keySet());
+    }
+
+    public Optional<EncounterDefinition> definition(Identifier id) {
+        return Optional.ofNullable(definitions.get(id));
+    }
+
+    public EncounterPersona resolvePersona(UUID playerId) {
+        return personaOverrides.getOrDefault(playerId, EncounterPersona.WATCHER);
+    }
+
+    public void setPersona(UUID playerId, EncounterPersona persona) {
+        personaOverrides.put(playerId, persona);
+    }
+
+    public boolean clearPersona(UUID playerId) {
+        return personaOverrides.remove(playerId) != null;
+    }
+
+    public void setSandbox(UUID playerId, boolean enabled) {
+        if (enabled) {
+            sandboxPlayers.add(playerId);
+        } else {
+            sandboxPlayers.remove(playerId);
+        }
+    }
+
+    public boolean isSandbox(UUID playerId) {
+        return sandboxPlayers.contains(playerId);
+    }
+
+    /**
+     * Entry point for scripted/test-triggered encounters. Returns true if an encounter executed.
+     */
+    public boolean trigger(Identifier id, EncounterContext context) {
+        EncounterDefinition definition = definitions.get(id);
+        if (definition == null) {
+            return false;
+        }
+        ServerCommandSource source = context.source();
+        String message = "[Echoes] Triggered '" + definition.id() + "' persona=" + definition.persona() +
+                (context.sandboxMode() ? " [sandbox]" : "");
+
+        if (context.hasPlayer()) {
+            ServerPlayerEntity player = context.player();
+            player.sendMessage(Text.literal(message).formatted(Formatting.GOLD), false);
+        }
+        source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
+        // TODO: invoke actual manifestation logic once modules are implemented.
+        return true;
+    }
+}

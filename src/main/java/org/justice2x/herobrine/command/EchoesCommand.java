@@ -6,10 +6,16 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandRegistryAccess;
 import net.minecraft.command.argument.EntityArgumentType;
+import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.encounter.EncounterContext;
+import org.justice2x.herobrine.encounter.EncounterDirector;
+import org.justice2x.herobrine.encounter.EncounterPersona;
 import org.justice2x.herobrine.suspicion.PlayerSuspicionDetail;
 import org.justice2x.herobrine.suspicion.SuspicionEvent;
 import org.justice2x.herobrine.suspicion.SuspicionSnapshot;
@@ -65,15 +71,78 @@ public final class EchoesCommand {
                                                         }))))
                         )
                         .then(literal("trigger")
-                                .then(argument("module", StringArgumentType.word())
+                                .then(argument("module", IdentifierArgumentType.identifier())
                                         .executes(context -> {
-                                            String module = StringArgumentType.getString(context, "module");
-                                            context.getSource().sendFeedback(() ->
-                                                            Text.literal("[Echoes] Trigger hooks are not implemented yet for module '" + module + "'.")
-                                                                    .formatted(Formatting.YELLOW),
-                                                    false);
-                                            return 1;
-                                        })))
+                                            Identifier module = IdentifierArgumentType.getIdentifier(context, "module");
+                                            return triggerModule(context.getSource(), module, null);
+                                        })
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> {
+                                                    Identifier module = IdentifierArgumentType.getIdentifier(context, "module");
+                                                    ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                    return triggerModule(context.getSource(), module, player);
+                                                }))))
+                        .then(literal("persona")
+                                .then(literal("get")
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> {
+                                                    ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                    EncounterPersona persona = director().resolvePersona(player.getUuid());
+                                                    context.getSource().sendFeedback(() ->
+                                                                    Text.literal("[Echoes] Persona override for " + player.getName().getString() + ": " + persona)
+                                                                            .formatted(Formatting.AQUA),
+                                                            false);
+                                                    return 1;
+                                                })))
+                                .then(literal("set")
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .then(argument("persona", StringArgumentType.word())
+                                                        .executes(context -> {
+                                                            ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                            EncounterPersona persona = parsePersona(StringArgumentType.getString(context, "persona"));
+                                                            director().setPersona(player.getUuid(), persona);
+                                                            context.getSource().sendFeedback(() ->
+                                                                            Text.literal("[Echoes] Persona for " + player.getName().getString() + " set to " + persona)
+                                                                                    .formatted(Formatting.GREEN),
+                                                                    true);
+                                                            return 1;
+                                                        }))))
+                                .then(literal("clear")
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> {
+                                                    ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                    boolean removed = director().clearPersona(player.getUuid());
+                                                    Formatting color = removed ? Formatting.GREEN : Formatting.YELLOW;
+                                                    String message = removed ? "cleared" : "no override to clear";
+                                                    context.getSource().sendFeedback(() ->
+                                                                    Text.literal("[Echoes] Persona override for " + player.getName().getString() + " " + message)
+                                                                            .formatted(color),
+                                                            true);
+                                                    return removed ? 1 : 0;
+                                                }))))
+                        .then(literal("sandbox")
+                                .then(literal("enable")
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> {
+                                                    ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                    director().setSandbox(player.getUuid(), true);
+                                                    context.getSource().sendFeedback(() ->
+                                                                    Text.literal("[Echoes] Sandbox enabled for " + player.getName().getString())
+                                                                            .formatted(Formatting.AQUA),
+                                                            true);
+                                                    return 1;
+                                                })))
+                                .then(literal("disable")
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> {
+                                                    ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                    director().setSandbox(player.getUuid(), false);
+                                                    context.getSource().sendFeedback(() ->
+                                                                    Text.literal("[Echoes] Sandbox disabled for " + player.getName().getString())
+                                                                            .formatted(Formatting.AQUA),
+                                                            true);
+                                                    return 1;
+                                                }))))
         );
     }
 
@@ -84,7 +153,9 @@ public final class EchoesCommand {
             return;
         }
 
-        StringBuilder builder = new StringBuilder("[Echoes] Players=")
+        StringBuilder builder = new StringBuilder("[Echoes] Modules=")
+                .append(director().moduleIds().size())
+                .append(" | Players=")
                 .append(snapshot.trackedPlayers())
                 .append(" avg=")
                 .append(format(snapshot.averagePlayerSuspicion()))
@@ -144,6 +215,36 @@ public final class EchoesCommand {
 
     private static String formatEvent(SuspicionEvent event) {
         return "t=" + event.gameTime() + " Δ" + format(event.delta()) + " → " + format(event.resultingValue()) + " (" + event.reason() + ")";
+    }
+
+    private static EncounterDirector director() {
+        return Herobrine.encounterDirector();
+    }
+
+    private static EncounterPersona parsePersona(String value) {
+        try {
+            return EncounterPersona.fromString(value);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Unknown persona '" + value + "'");
+        }
+    }
+
+    private static int triggerModule(ServerCommandSource source, Identifier identifier, ServerPlayerEntity player) {
+        EncounterContext context = new EncounterContext(
+                source.getServer(),
+                player,
+                source,
+                player != null ? director().resolvePersona(player.getUuid()) : EncounterPersona.WATCHER,
+                player != null && director().isSandbox(player.getUuid())
+        );
+        boolean success = director().trigger(identifier, context);
+        if (!success) {
+            source.sendFeedback(() ->
+                            Text.literal("[Echoes] Encounter module '" + identifier + "' not found.").formatted(Formatting.RED),
+                    false);
+            return 0;
+        }
+        return 1;
     }
 
     public static void bootstrap() {

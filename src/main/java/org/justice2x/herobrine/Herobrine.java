@@ -3,17 +3,27 @@ package org.justice2x.herobrine;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.resource.ResourceType;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.justice2x.herobrine.command.EchoesCommand;
+import org.justice2x.herobrine.encounter.EncounterDefinitionReloadListener;
+import org.justice2x.herobrine.encounter.EncounterDirector;
 import org.justice2x.herobrine.suspicion.SuspicionTracker;
 
 public class Herobrine implements ModInitializer {
 
     public static final String MOD_ID = "herobrine";
+    public static final Logger LOGGER = LogManager.getLogger("Echoes of Herobrine");
+
     private static final SuspicionTracker SUSPICION_TRACKER = new SuspicionTracker();
+    private static final EncounterDirector ENCOUNTER_DIRECTOR = new EncounterDirector();
 
     @Override
     public void onInitialize() {
         EchoesCommand.bootstrap();
+        ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new EncounterDefinitionReloadListener(ENCOUNTER_DIRECTOR));
 
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long time = server.getOverworld().getTime();
@@ -25,5 +35,9 @@ public class Herobrine implements ModInitializer {
 
     public static SuspicionTracker suspicionTracker() {
         return SUSPICION_TRACKER;
+    }
+
+    public static EncounterDirector encounterDirector() {
+        return ENCOUNTER_DIRECTOR;
     }
 }
