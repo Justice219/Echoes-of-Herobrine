@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "herobrine",
+  "version": "${version}",
+  "name": "Echoes of Herobrine",
+  "description": "",
+  "authors": [],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/herobrine/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-datagen": [
+      "org.justice2x.herobrine.client.HerobrineDataGenerator"
+    ],
+    "client": [
+      "org.justice2x.herobrine.client.HerobrineClient"
+    ],
+    "main": [
+      "org.justice2x.herobrine.Herobrine"
+    ]
+  },
+  "mixins": [
+    "herobrine.mixins.json",
+    {
+      "config": "herobrine.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
