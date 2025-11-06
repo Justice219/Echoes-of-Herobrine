@@ -103,6 +103,7 @@ public final class ShrineRituals {
         boolean triggered = director.trigger(SHRINE_MODULE, context);
         long time = world.getTime();
         Herobrine.suspicionTracker().adjustPlayer(player.getUuid(), 20, time, "shrine_summon");
+
         if (!triggered) {
             player.sendMessage(
                     net.minecraft.text.Text.literal("[Echoes] The shrine hums, but nothing answers...").formatted(net.minecraft.util.Formatting.GRAY),

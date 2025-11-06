@@ -20,6 +20,7 @@
 - [ ] Implement ritual crafting + Echo structure placement respecting worldgen tags.
 - [ ] Add lore compendium/journal UI that pulls base + imported entries.
 - [ ] Deliver sandbox/test scenarios covering each manifestation & ritual via command-driven harness.
+- [ ] Ship Herobrine apparition entity that uses the dedicated skin asset and ties into shrine/manifestation flow.
 - [ ] Build canonical shrine summoning flow (netherrack + gold) that ties into encounter triggers and loot.
 
 ## M3 — Multiplayer Harden + Tooling
