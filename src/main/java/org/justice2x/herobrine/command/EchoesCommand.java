@@ -16,6 +16,8 @@ import org.justice2x.herobrine.Herobrine;
 import org.justice2x.herobrine.encounter.EncounterContext;
 import org.justice2x.herobrine.encounter.EncounterDirector;
 import org.justice2x.herobrine.encounter.EncounterPersona;
+import org.justice2x.herobrine.migration.FogMigrationService;
+import org.justice2x.herobrine.migration.MigrationResult;
 import org.justice2x.herobrine.suspicion.PlayerSuspicionDetail;
 import org.justice2x.herobrine.suspicion.SuspicionEvent;
 import org.justice2x.herobrine.suspicion.SuspicionSnapshot;
@@ -143,6 +145,17 @@ public final class EchoesCommand {
                                                             true);
                                                     return 1;
                                                 }))))
+                        .then(literal("migrate")
+                                .then(literal("preview")
+                                        .executes(context -> {
+                                            MigrationResult result = migration().preview();
+                                            return reportMigration(context.getSource(), result, false);
+                                        }))
+                                .then(literal("apply")
+                                        .executes(context -> {
+                                            MigrationResult result = migration().apply();
+                                            return reportMigration(context.getSource(), result, true);
+                                        })))
         );
     }
 
@@ -245,6 +258,37 @@ public final class EchoesCommand {
             return 0;
         }
         return 1;
+    }
+
+    private static FogMigrationService migration() {
+        return Herobrine.fogMigrationService();
+    }
+
+    private static int reportMigration(ServerCommandSource source, MigrationResult result, boolean applied) {
+        Formatting color = result.success() ? (applied ? Formatting.GREEN : Formatting.AQUA) : Formatting.RED;
+        source.sendFeedback(() ->
+                        Text.literal("[Echoes] Migration " + (result.success() ? "success" : "failure") + ": " + result.message())
+                                .formatted(color),
+                true);
+
+        result.profileOptional().ifPresent(profile -> {
+            StringBuilder detail = new StringBuilder("  suspicion_multiplier=")
+                    .append(format(profile.suspicionMultiplier()));
+            if (!profile.personaWeights().isEmpty()) {
+                detail.append(" persona_weights=")
+                        .append(profile.personaWeights().entrySet().stream()
+                                .map(entry -> entry.getKey().name().toLowerCase(Locale.US) + "=" + format(entry.getValue()))
+                                .collect(Collectors.joining(",")));
+            }
+            source.sendFeedback(() -> Text.literal(detail.toString()).formatted(Formatting.DARK_AQUA), false);
+        });
+
+        if (!result.warnings().isEmpty()) {
+            result.warnings().forEach(warning ->
+                    source.sendFeedback(() -> Text.literal("  warning: " + warning).formatted(Formatting.YELLOW), false));
+        }
+
+        return result.success() ? 1 : 0;
     }
 
     public static void bootstrap() {

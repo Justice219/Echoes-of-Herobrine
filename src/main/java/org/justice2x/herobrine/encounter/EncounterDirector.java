@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -23,6 +24,7 @@ public final class EncounterDirector {
     private final Map<Identifier, EncounterDefinition> definitions = new ConcurrentHashMap<>();
     private final Map<UUID, EncounterPersona> personaOverrides = new ConcurrentHashMap<>();
     private final Set<UUID> sandboxPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<EncounterPersona, Double> legacyPersonaWeights = new EnumMap<>(EncounterPersona.class);
 
     public void reload(Map<Identifier, EncounterDefinition> newDefinitions) {
         definitions.clear();
@@ -85,5 +87,15 @@ public final class EncounterDirector {
         source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
         // TODO: invoke actual manifestation logic once modules are implemented.
         return true;
+    }
+
+    public void applyLegacyPersonaWeights(Map<EncounterPersona, Double> weights) {
+        legacyPersonaWeights.clear();
+        legacyPersonaWeights.putAll(weights);
+        Herobrine.LOGGER.info("[Echoes] Loaded {} legacy persona weight(s).", legacyPersonaWeights.size());
+    }
+
+    public Map<EncounterPersona, Double> personaWeights() {
+        return Collections.unmodifiableMap(legacyPersonaWeights);
     }
 }

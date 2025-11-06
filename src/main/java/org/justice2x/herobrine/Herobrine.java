@@ -10,6 +10,7 @@ import org.apache.logging.log4j.Logger;
 import org.justice2x.herobrine.command.EchoesCommand;
 import org.justice2x.herobrine.encounter.EncounterDefinitionReloadListener;
 import org.justice2x.herobrine.encounter.EncounterDirector;
+import org.justice2x.herobrine.migration.FogMigrationService;
 import org.justice2x.herobrine.suspicion.SuspicionTracker;
 
 public class Herobrine implements ModInitializer {
@@ -19,6 +20,7 @@ public class Herobrine implements ModInitializer {
 
     private static final SuspicionTracker SUSPICION_TRACKER = new SuspicionTracker();
     private static final EncounterDirector ENCOUNTER_DIRECTOR = new EncounterDirector();
+    private static final FogMigrationService FOG_MIGRATION_SERVICE = new FogMigrationService(ENCOUNTER_DIRECTOR);
 
     @Override
     public void onInitialize() {
@@ -39,5 +41,9 @@ public class Herobrine implements ModInitializer {
 
     public static EncounterDirector encounterDirector() {
         return ENCOUNTER_DIRECTOR;
+    }
+
+    public static FogMigrationService fogMigrationService() {
+        return FOG_MIGRATION_SERVICE;
     }
 }

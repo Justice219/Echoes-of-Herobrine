@@ -1,18 +1,18 @@
 # Echoes of Herobrine — Task Tracker
 
-## Today
 - [x] Draft comprehensive PRD aligning Echoes vision with *From the Fog* improvements (`docs/PRD.md`).
 - [x] Refresh `AGENTS.md` to reflect workflow, structure, and security guidelines.
 - [x] Restore Gradle wrapper scripts + binaries so `./gradlew build` works cross-platform.
 - [x] Run `./gradlew build` after wrapper restoration to verify repo health.
 - [x] Stand up suspicion tracker + `/echoes` admin toolchain for QA baselines.
 - [x] Architect Encounter Director API + datapack loader + persona/sandbox commands.
+- [x] Prototype *From the Fog* config migration service + `/echoes migrate` workflows.
 
 ## M1 — Foundations (Adaptive Mod Core)
 - [x] Implement world-state suspicion tracker across chunks, structures, and players with serialization hooks.
 - [x] Architect modular Encounter Director API (personas, triggers, outcomes) with datapack-backed definitions.
 - [x] Stand up command suite (`/echoes trigger`, `/echoes persona`, `/echoes sandbox`) for QA and automation.
-- [ ] Build compatibility/migration loader for *From the Fog* configs + assets with diff reporting.
+- [x] Build compatibility/migration loader for *From the Fog* configs + assets with diff reporting.
 - [ ] Harden multiplayer replication primitives (shared hallucination channels, claim-respecting mutations).
 
 ## M2 — Content Burst (Rituals & Manifestations)
