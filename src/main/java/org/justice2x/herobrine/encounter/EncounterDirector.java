@@ -28,8 +28,10 @@ public final class EncounterDirector {
     private final Set<UUID> sandboxPlayers = ConcurrentHashMap.newKeySet();
     private final Map<EncounterPersona, Double> legacyPersonaWeights = new EnumMap<>(EncounterPersona.class);
     private final ArrayDeque<ManifestationRecord> feed = new ArrayDeque<>(64);
+    private final ArrayDeque<AuditEntry> auditLog = new ArrayDeque<>(16);
     private long feedSequence = 0L;
     private ConfigService configService;
+    private volatile boolean paused;
 
     public void reload(Map<Identifier, EncounterDefinition> newDefinitions) {
         definitions.clear();
@@ -76,9 +78,37 @@ public final class EncounterDirector {
     /**
      * Entry point for scripted/test-triggered encounters. Returns true if an encounter executed.
      */
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public void pause(String actor) {
+        if (paused) {
+            return;
+        }
+        paused = true;
+        recordAudit(actor, "pause");
+        Herobrine.LOGGER.info("[Echoes] Encounter director paused by {}.", actor);
+    }
+
+    public void resume(String actor) {
+        if (!paused) {
+            return;
+        }
+        paused = false;
+        recordAudit(actor, "resume");
+        Herobrine.LOGGER.info("[Echoes] Encounter director resumed by {}.", actor);
+    }
+
     public boolean trigger(Identifier id, EncounterContext context) {
         EncounterDefinition definition = definitions.get(id);
         if (definition == null) {
+            return false;
+        }
+        if (paused) {
+            context.source().sendFeedback(() ->
+                            Text.literal("[Echoes] Director paused; ignoring trigger '" + id + "'.").formatted(Formatting.YELLOW),
+                    false);
             return false;
         }
         if (configService != null && !configService.isModuleEnabled(id.toString())) {
@@ -123,6 +153,10 @@ public final class EncounterDirector {
         return feed.stream().limit(limit).toList();
     }
 
+    public synchronized java.util.List<AuditEntry> recentAuditLog(int limit) {
+        return auditLog.stream().limit(limit).toList();
+    }
+
     private synchronized void recordManifestation(Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {
         feedSequence++;
         feed.addFirst(new ManifestationRecord(feedSequence, moduleId, persona, sandbox, actor, gameTime));
@@ -131,5 +165,14 @@ public final class EncounterDirector {
         }
     }
 
+    private synchronized void recordAudit(String actor, String action) {
+        auditLog.addFirst(new AuditEntry(System.currentTimeMillis(), actor, action));
+        while (auditLog.size() > 16) {
+            auditLog.removeLast();
+        }
+    }
+
     public record ManifestationRecord(long sequence, Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {}
+
+    public record AuditEntry(long timestamp, String actor, String action) {}
 }

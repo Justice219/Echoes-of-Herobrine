@@ -24,6 +24,9 @@ import org.justice2x.herobrine.suspicion.PlayerSuspicionDetail;
 import org.justice2x.herobrine.suspicion.SuspicionEvent;
 import org.justice2x.herobrine.suspicion.SuspicionSnapshot;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -35,6 +38,9 @@ import static net.minecraft.server.command.CommandManager.literal;
  * Hosts the `/echoes` command hierarchy used by QA, admins, and automated tests.
  */
 public final class EchoesCommand {
+
+    private static final DateTimeFormatter AUDIT_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss")
+            .withZone(ZoneId.systemDefault());
 
     private EchoesCommand() {
     }
@@ -203,6 +209,14 @@ public final class EchoesCommand {
                                 .then(literal("menu")
                                         .executes(context -> openConfigMenu(context.getSource())))
                         )
+                        .then(literal("pause")
+                                .executes(context -> pauseDirector(context.getSource())))
+                        .then(literal("resume")
+                                .executes(context -> resumeDirector(context.getSource())))
+                        .then(literal("audit")
+                                .executes(context -> showAudit(context.getSource(), 5))
+                                .then(argument("limit", IntegerArgumentType.integer(1, 20))
+                                        .executes(context -> showAudit(context.getSource(), IntegerArgumentType.getInteger(context, "limit")))))
         );
     }
 
@@ -213,6 +227,7 @@ public final class EchoesCommand {
             return;
         }
 
+        boolean paused = director().isPaused();
         StringBuilder builder = new StringBuilder("[Echoes] Modules=")
                 .append(director().moduleIds().size())
                 .append(" | Players=")
@@ -227,6 +242,8 @@ public final class EchoesCommand {
                 .append(format(snapshot.averageChunkSuspicion()))
                 .append(" max=")
                 .append(format(snapshot.maxChunkSuspicion()));
+
+        builder.append(" | Director=").append(paused ? "paused" : "active");
 
         if (!snapshot.hottestPlayers().isEmpty()) {
             String hotList = snapshot.hottestPlayers().stream()
@@ -414,6 +431,42 @@ public final class EchoesCommand {
 
         source.sendFeedback(() -> Text.literal("Use the listed commands to adjust values; changes persist immediately.")
                 .formatted(Formatting.DARK_GRAY), false);
+        return 1;
+    }
+
+    private static int pauseDirector(ServerCommandSource source) {
+        if (director().isPaused()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] Director already paused.").formatted(Formatting.YELLOW), false);
+            return 0;
+        }
+        director().pause(source.getName());
+        source.sendFeedback(() -> Text.literal("[Echoes] Director paused.").formatted(Formatting.GOLD), true);
+        return 1;
+    }
+
+    private static int resumeDirector(ServerCommandSource source) {
+        if (!director().isPaused()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] Director already active.").formatted(Formatting.YELLOW), false);
+            return 0;
+        }
+        director().resume(source.getName());
+        source.sendFeedback(() -> Text.literal("[Echoes] Director resumed.").formatted(Formatting.GOLD), true);
+        return 1;
+    }
+
+    private static int showAudit(ServerCommandSource source, int limit) {
+        var events = director().recentAuditLog(limit);
+        if (events.isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] No audit entries recorded yet.").formatted(Formatting.GRAY), false);
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Recent audit entries:").formatted(Formatting.AQUA), false);
+        events.forEach(entry -> {
+            String time = AUDIT_FORMATTER.format(Instant.ofEpochMilli(entry.timestamp()));
+            Text line = Text.literal(" - [" + time + "] " + entry.actor() + " -> " + entry.action())
+                    .formatted(Formatting.DARK_GRAY);
+            source.sendFeedback(() -> line, false);
+        });
         return 1;
     }
 

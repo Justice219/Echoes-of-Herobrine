@@ -39,7 +39,7 @@
 
 ## M3 — Multiplayer Harden + Tooling
 - [ ] Finalize admin dashboard commands (`/echoes status | pause | setstate`) with audit logs.
-  - [ ] `/echoes pause` + `/echoes resume` gating encounter scheduler.
+  - [x] `/echoes pause` + `/echoes resume` gating encounter scheduler.
   - [ ] Persistent audit log entries (command source, timestamp, action).
 - [ ] Integrate claim-mod APIs and cross-dimension synchronization.
   - [ ] Adapter layer for FTB Chunks / Lands / WorldGuard.
