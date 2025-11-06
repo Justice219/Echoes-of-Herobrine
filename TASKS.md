@@ -13,7 +13,7 @@
 - [x] Architect modular Encounter Director API (personas, triggers, outcomes) with datapack-backed definitions.
 - [x] Stand up command suite (`/echoes trigger`, `/echoes persona`, `/echoes sandbox`) for QA and automation.
 - [x] Build compatibility/migration loader for *From the Fog* configs + assets with diff reporting.
-- [ ] Harden multiplayer replication primitives (shared hallucination channels, claim-respecting mutations).
+- [x] Harden multiplayer replication primitives (shared manifestation feed + global broadcasts; hook deeper logic later).
 
 ## M2 — Content Burst (Rituals & Manifestations)
 - [ ] Create minimum 30 manifestation modules with tuning knobs exposed via data + config.

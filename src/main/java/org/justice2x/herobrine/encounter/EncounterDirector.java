@@ -7,6 +7,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
 
+import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -25,6 +26,8 @@ public final class EncounterDirector {
     private final Map<UUID, EncounterPersona> personaOverrides = new ConcurrentHashMap<>();
     private final Set<UUID> sandboxPlayers = ConcurrentHashMap.newKeySet();
     private final Map<EncounterPersona, Double> legacyPersonaWeights = new EnumMap<>(EncounterPersona.class);
+    private final ArrayDeque<ManifestationRecord> feed = new ArrayDeque<>(64);
+    private long feedSequence = 0L;
 
     public void reload(Map<Identifier, EncounterDefinition> newDefinitions) {
         definitions.clear();
@@ -85,6 +88,11 @@ public final class EncounterDirector {
             player.sendMessage(Text.literal(message).formatted(Formatting.GOLD), false);
         }
         source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
+        if (context.server() != null) {
+            context.server().getPlayerManager().broadcast(Text.literal(message).formatted(Formatting.GOLD), false);
+            String actor = context.hasPlayer() ? context.player().getName().getString() : "system";
+            recordManifestation(definition.id(), context.persona(), context.sandboxMode(), actor, context.server().getOverworld().getTime());
+        }
         // TODO: invoke actual manifestation logic once modules are implemented.
         return true;
     }
@@ -98,4 +106,18 @@ public final class EncounterDirector {
     public Map<EncounterPersona, Double> personaWeights() {
         return Collections.unmodifiableMap(legacyPersonaWeights);
     }
+
+    public synchronized java.util.List<ManifestationRecord> recentManifestations(int limit) {
+        return feed.stream().limit(limit).toList();
+    }
+
+    private synchronized void recordManifestation(Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {
+        feedSequence++;
+        feed.addFirst(new ManifestationRecord(feedSequence, moduleId, persona, sandbox, actor, gameTime));
+        while (feed.size() > 64) {
+            feed.removeLast();
+        }
+    }
+
+    public record ManifestationRecord(long sequence, Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {}
 }

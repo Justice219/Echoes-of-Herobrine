@@ -2,6 +2,7 @@ package org.justice2x.herobrine.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandRegistryAccess;
@@ -156,6 +157,13 @@ public final class EchoesCommand {
                                             MigrationResult result = migration().apply();
                                             return reportMigration(context.getSource(), result, true);
                                         })))
+                        .then(literal("feed")
+                                .executes(context -> showFeed(context.getSource(), 5))
+                                .then(argument("limit", IntegerArgumentType.integer(1, 20))
+                                        .executes(context -> {
+                                            int limit = IntegerArgumentType.getInteger(context, "limit");
+                                            return showFeed(context.getSource(), limit);
+                                        })))
         );
     }
 
@@ -262,6 +270,24 @@ public final class EchoesCommand {
 
     private static FogMigrationService migration() {
         return Herobrine.fogMigrationService();
+    }
+
+    private static int showFeed(ServerCommandSource source, int limit) {
+        var records = director().recentManifestations(limit);
+        if (records.isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] No manifestations recorded yet.").formatted(Formatting.GRAY), false);
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Showing last " + Math.min(limit, records.size()) + " manifestation(s):").formatted(Formatting.AQUA), false);
+        records.forEach(record -> {
+            String line = "#" + record.sequence() + " " + record.moduleId() +
+                    " persona=" + record.persona().name().toLowerCase(Locale.US) +
+                    (record.sandbox() ? " [sandbox]" : "") +
+                    " actor=" + record.actor() +
+                    " t=" + record.gameTime();
+            source.sendFeedback(() -> Text.literal("  " + line).formatted(Formatting.DARK_GRAY), false);
+        });
+        return 1;
     }
 
     private static int reportMigration(ServerCommandSource source, MigrationResult result, boolean applied) {
