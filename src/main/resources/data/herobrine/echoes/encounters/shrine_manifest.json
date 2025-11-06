@@ -1,0 +1,7 @@
+{
+  "persona": "hunter",
+  "title": "Shrine Summoning",
+  "description": "A player completed the golden shrine and lit the sacred flame, inviting Herobrine to manifest.",
+  "cooldown_ticks": 2400,
+  "weight": 0.0
+}

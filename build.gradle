@@ -103,3 +103,19 @@ publishing {
         // retrieving dependencies.
     }
 }
+
+def modrinthModsDir = file("/Users/jamesbayless/Library/Application Support/ModrinthApp/profiles/Rowdy/mods")
+
+tasks.register("deployToModrinth", Copy) {
+    dependsOn tasks.named("remapJar")
+    from(tasks.named("remapJar").flatMap { it.archiveFile })
+    into(modrinthModsDir)
+    doFirst {
+        modrinthModsDir.mkdirs()
+        println "Deploying Echoes of Herobrine to ${modrinthModsDir}"
+    }
+}
+
+tasks.named("build").configure {
+    finalizedBy("deployToModrinth")
+}

@@ -65,6 +65,7 @@ Echoes should import *From the Fog*’s lore files, sound banks, and config togg
 - [ ] Ritual crafting system with multi-block setups, requiring reagents sourced from Nether, End, and overworld ruins.
 - [ ] “Echo structures” (abandoned shrines, redstone scribbles, void rifts) procedurally inserted into unexplored chunks; configurably rare to avoid world clutter.
 - [ ] Banishment arcs split into research, preparation, encounter, aftermath; each arc spans several in-game days.
+- [ ] Canonical shrine summoning (netherrack-on-gold altar) that allows players to intentionally invoke Herobrine, spawning bespoke manifestations and loot hooks.
 
 ### Modularity & Developer Tooling
 - [ ] Every manifestation, ritual, persona, and lore entry defined via discrete data modules (`data/echoes/<module>/...`) so content can be added/removed without code changes.
@@ -91,6 +92,7 @@ Echoes should import *From the Fog*’s lore files, sound banks, and config togg
 - [ ] Replay-friendly logging (toggleable) to help creators capture evidence without spoiling hidden mechanics.
 - [ ] Minimal HUD clutter; use diegetic cues (flickering lanterns, entity eyes) whenever possible.
 - [ ] Dedicated “evidence mode” overlay that can be toggled via command to show internal module ids/state for QA builds only.
+- [ ] In-game operator config menu surfaced via UI so admins can tune intensity/modules without editing files or restarting servers.
 
 ### Performance & Quality
 - [ ] Target <1 ms/tick on server thread at 30 players; stress-test scripts required.

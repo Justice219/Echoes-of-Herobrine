@@ -20,12 +20,14 @@
 - [ ] Implement ritual crafting + Echo structure placement respecting worldgen tags.
 - [ ] Add lore compendium/journal UI that pulls base + imported entries.
 - [ ] Deliver sandbox/test scenarios covering each manifestation & ritual via command-driven harness.
+- [ ] Build canonical shrine summoning flow (netherrack + gold) that ties into encounter triggers and loot.
 
 ## M3 — Multiplayer Harden + Tooling
 - [ ] Finalize admin dashboard commands (`/echoes status | pause | setstate`) with audit logs.
 - [ ] Integrate claim-mod APIs and cross-dimension synchronization.
 - [ ] Implement performance telemetry + profiling scripts (<1 ms/tick target validation).
 - [ ] Provide Fabric API/webhook events for external mods + creator tools.
+- [ ] Ship in-game operator config menu to tweak intensity/modules without editing files.
 
 ## M4 — Polish & Beta Readiness
 - [ ] Accessibility + intensity controls per player + server overrides.
