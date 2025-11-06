@@ -32,6 +32,12 @@ Deliver the most advanced, atmospheric, and replayable Herobrine experience on F
 3. **Lore-first Modularity** – Data-driven rituals, artifacts, and structures compatible with other mods (especially *From the Fog* resources).
 4. **Respectful Horror** – Scares that feel fair, foreshadowed, and resettable so the world remains playable long-term.
 
+## Implementation Status (Nov 2025 Snapshot)
+- Suspicion tracker, encounter director shell, and `/echoes` command suite landed; config migration from *From the Fog* is live.
+- Canonical shrine ritual scaffolded (netherrack + gold + flint and steel) with suspicion spikes; apparition entity + loot loop still pending.
+- Runtime config service + chat-driven operator controls (intensity, modules, shrine toggle) are implemented; GUI overlay remains on roadmap.
+- Modrinth deploy automation in place for every build to speed beta iteration.
+
 ## Competitive / Inspiration Notes
 | Mod | Strengths | Gaps to Exploit |
 | --- | --- | --- |
