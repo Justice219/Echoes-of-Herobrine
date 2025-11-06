@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandRegistryAccess;
 import net.minecraft.command.argument.EntityArgumentType;
@@ -23,6 +24,7 @@ import org.justice2x.herobrine.migration.MigrationResult;
 import org.justice2x.herobrine.suspicion.PlayerSuspicionDetail;
 import org.justice2x.herobrine.suspicion.SuspicionEvent;
 import org.justice2x.herobrine.suspicion.SuspicionSnapshot;
+import org.justice2x.herobrine.testing.TestScenarioRegistry;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -217,6 +219,10 @@ public final class EchoesCommand {
                                 .executes(context -> showAudit(context.getSource(), 5))
                                 .then(argument("limit", IntegerArgumentType.integer(1, 20))
                                         .executes(context -> showAudit(context.getSource(), IntegerArgumentType.getInteger(context, "limit")))))
+                        .then(literal("test")
+                                .executes(context -> listScenarios(context.getSource()))
+                                .then(argument("scenario", IdentifierArgumentType.identifier())
+                                        .executes(context -> runScenario(context.getSource(), IdentifierArgumentType.getIdentifier(context, "scenario")))))
         );
     }
 
@@ -468,6 +474,35 @@ public final class EchoesCommand {
             source.sendFeedback(() -> line, false);
         });
         return 1;
+    }
+
+    private static int listScenarios(ServerCommandSource source) {
+        if (TestScenarioRegistry.all().isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] No test scenarios registered.").formatted(Formatting.GRAY), false);
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Available scenarios:").formatted(Formatting.AQUA), false);
+        TestScenarioRegistry.all().keySet().forEach(id ->
+                source.sendFeedback(() -> Text.literal(" - " + id).formatted(Formatting.DARK_GRAY), false));
+        return 1;
+    }
+
+    private static int runScenario(ServerCommandSource source, Identifier id) {
+        return TestScenarioRegistry.get(id)
+                .map(scenario -> {
+                    try {
+                        scenario.run(source);
+                        source.sendFeedback(() -> Text.literal("[Echoes] Scenario " + id + " executed.").formatted(Formatting.GREEN), false);
+                        return 1;
+                    } catch (CommandSyntaxException e) {
+                        source.sendError(Text.literal(e.getMessage()));
+                        return 0;
+                    }
+                })
+                .orElseGet(() -> {
+                    source.sendError(Text.literal("[Echoes] Scenario '" + id + "' not found."));
+                    return 0;
+                });
     }
 
     public static void bootstrap() {

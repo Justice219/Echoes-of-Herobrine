@@ -14,6 +14,7 @@ import org.justice2x.herobrine.encounter.EncounterDirector;
 import org.justice2x.herobrine.migration.FogMigrationService;
 import org.justice2x.herobrine.ritual.ShrineRituals;
 import org.justice2x.herobrine.suspicion.SuspicionTracker;
+import org.justice2x.herobrine.testing.TestScenarioRegistry;
 
 public class Herobrine implements ModInitializer {
 
@@ -33,6 +34,7 @@ public class Herobrine implements ModInitializer {
     public void onInitialize() {
         EchoesCommand.bootstrap();
         ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(new EncounterDefinitionReloadListener(ENCOUNTER_DIRECTOR, CONFIG_SERVICE));
+        TestScenarioRegistry.bootstrap();
         ShrineRituals.register();
 
         ServerTickEvents.START_SERVER_TICK.register(server -> {

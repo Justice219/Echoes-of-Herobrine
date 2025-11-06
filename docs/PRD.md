@@ -37,6 +37,7 @@ Deliver the most advanced, atmospheric, and replayable Herobrine experience on F
 - Canonical shrine ritual scaffolded (netherrack + gold + flint and steel) with suspicion spikes; apparition entity + loot loop still pending.
 - Runtime config service + chat-driven operator controls (intensity, modules, shrine toggle) are implemented; GUI overlay remains on roadmap.
 - Modrinth deploy automation in place for every build to speed beta iteration.
+- QA harness seeded with `/echoes test <scenario>` so designers can trigger suspicion spikes or encounter pings without external tooling.
 
 ## Near-Term Deliverables
 - **Shrine & Apparition Loop** – Finalize the shrine summoning flow with a bespoke apparition entity that leverages the dedicated skin, scripted spawn VO/SFX, loot hooks, and deterministic despawn logic tied to encounter director phases.

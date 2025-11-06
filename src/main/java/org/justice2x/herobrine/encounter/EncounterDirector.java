@@ -23,6 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class EncounterDirector {
 
+    public static final EncounterPersona DEFAULT_PERSONA = EncounterPersona.WATCHER;
+
     private final Map<Identifier, EncounterDefinition> definitions = new ConcurrentHashMap<>();
     private final Map<UUID, EncounterPersona> personaOverrides = new ConcurrentHashMap<>();
     private final Set<UUID> sandboxPlayers = ConcurrentHashMap.newKeySet();

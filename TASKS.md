@@ -27,8 +27,8 @@
   - [ ] MVP client screen rendering unlocked entries.
   - [ ] Hook migration/import pipeline to populate journal datasets.
 - [ ] Deliver sandbox/test scenarios covering each manifestation & ritual via command-driven harness.
-  - [ ] Record scenario scripts for shrine, apparition sightings, sabotage events.
-  - [ ] Integrate into `/echoes test <scenario>` harness.
+  - [x] Integrate `/echoes test <scenario>` harness with initial shrine + manifestation pings.
+  - [ ] Record additional scripts for apparition sightings, sabotage events.
 - [ ] Ship Herobrine apparition entity that uses the dedicated skin asset and ties into shrine/manifestation flow.
   - [ ] Implement Fabric entity + renderer using `textures/entity/herobrine.png`.
   - [ ] Drive spawn/despawn via shrine ritual + encounter director personas.
