@@ -75,6 +75,15 @@ public final class EchoesCommand {
                                             return 1;
                                         })))
                         .then(literal("suspicion").requires(EchoesCommand::isAdmin)
+                                .executes(context -> showCallerSuspicion(context.getSource()))
+                                .then(literal("player")
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> {
+                                                    ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
+                                                    return showSpecificPlayerSuspicion(context.getSource(), player.getUuid());
+                                                })))
+                                .then(literal("report")
+                                        .executes(context -> showSuspicionReport(context.getSource())))
                                 .then(literal("add")
                                         .then(argument("player", EntityArgumentType.player())
                                                 .then(argument("amount", DoubleArgumentType.doubleArg(-50, 50))
@@ -286,6 +295,32 @@ public final class EchoesCommand {
                                 .then(argument("scenario", IdentifierArgumentType.identifier())
                                         .executes(context -> runScenario(context.getSource(), IdentifierArgumentType.getIdentifier(context, "scenario")))))
         );
+    }
+
+    private static int showCallerSuspicion(ServerCommandSource source) {
+        if (source.getEntity() instanceof ServerPlayerEntity player) {
+            sendPlayerStatus(source, player.getUuid());
+            return 1;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Run this as a player or use /echoes suspicion player <name>.").formatted(Formatting.GRAY), false);
+        return 0;
+    }
+
+    private static int showSpecificPlayerSuspicion(ServerCommandSource source, java.util.UUID playerId) {
+        sendPlayerStatus(source, playerId);
+        return 1;
+    }
+
+    private static int showSuspicionReport(ServerCommandSource source) {
+        sendSnapshot(source);
+        var config = Herobrine.configService().config();
+        StringBuilder builder = new StringBuilder("  vars: globalIntensity=")
+                .append(format(config.globalIntensity()))
+                .append(", shrineEnabled=").append(config.shrineEnabled())
+                .append(", moduleToggles=").append(config.moduleToggles().size())
+                .append(", webhooks=").append(config.webhookEndpoints().size());
+        source.sendFeedback(() -> Text.literal(builder.toString()).formatted(Formatting.DARK_AQUA), false);
+        return 1;
     }
 
     private static void sendSnapshot(ServerCommandSource source) {
