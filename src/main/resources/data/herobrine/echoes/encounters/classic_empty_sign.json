@@ -1,5 +1,6 @@
 {
   "persona": "watcher",
+  "command": "empty_sign",
   "title": "Silent Marker",
   "description": "An empty sign appears, mocking players with its void of intent.",
   "cooldown_ticks": 1400,

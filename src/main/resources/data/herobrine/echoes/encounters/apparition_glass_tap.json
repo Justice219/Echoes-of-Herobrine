@@ -1,5 +1,6 @@
 {
   "persona": "trickster",
+  "command": "glass_tap",
   "title": "Glass Tap",
   "description": "Windows rattle as if inspected from the other side of reality.",
   "cooldown_ticks": 750,

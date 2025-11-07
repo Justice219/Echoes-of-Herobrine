@@ -52,20 +52,25 @@ public class EchoesAdminConfigScreen extends Screen {
     protected void init() {
         clearChildren();
         moduleButtons.clear();
+        int panelMargin = 16;
+        int panelWidth = Math.min(360, this.width - panelMargin * 2);
+        int panelLeft = (this.width - panelWidth) / 2;
+        int panelRight = panelLeft + panelWidth;
         int centerX = this.width / 2;
-        int startY = this.height / 6;
+        int startY = Math.max(20, this.height / 6);
 
-        addDrawableChild(new TextWidget(centerX - 150, startY - 30, 300, 20,
+        addDrawableChild(new TextWidget(panelLeft, startY - 30, panelWidth, 20,
                 Text.translatable("screen.echoes.admin_config.subtitle").formatted(Formatting.GRAY), this.textRenderer));
 
-        slider = new IntensitySlider(centerX - 150, startY, 260, 20, pendingIntensity);
+        int sliderWidth = Math.max(180, panelWidth - 90);
+        slider = new IntensitySlider(panelLeft, startY, sliderWidth, 20, pendingIntensity);
         addDrawableChild(slider);
 
         applyIntensity = ButtonWidget.builder(Text.translatable("screen.echoes.admin_config.apply_intensity"), button -> {
                     ConfigMenuClientState.send(ConfigUpdatePayload.intensity(pendingIntensity));
                     button.active = false;
                 })
-                .dimensions(centerX + 120, startY, 60, 20)
+                .dimensions(panelRight - 70, startY, 70, 20)
                 .build();
         applyIntensity.active = false;
         addDrawableChild(applyIntensity);
@@ -75,12 +80,12 @@ public class EchoesAdminConfigScreen extends Screen {
                         : Text.translatable("options.off"))
                 .values(Boolean.FALSE, Boolean.TRUE)
                 .initially(data.shrineEnabled())
-                .build(centerX - 150, startY + 30, 330, 20, Text.translatable("screen.echoes.admin_config.shrine"),
+                .build(panelLeft, startY + 30, panelWidth, 20, Text.translatable("screen.echoes.admin_config.shrine"),
                         (button, value) -> ConfigMenuClientState.send(ConfigUpdatePayload.shrine(value)));
         addDrawableChild(shrineToggle);
 
         int modulesStartY = startY + 70;
-        addDrawableChild(new TextWidget(centerX - 150, modulesStartY - 20, 330, 20,
+        addDrawableChild(new TextWidget(panelLeft, modulesStartY - 20, panelWidth, 20,
                 Text.translatable("screen.echoes.admin_config.modules", data.modules().size()).formatted(Formatting.AQUA), this.textRenderer));
 
         int from = page * MODULES_PER_PAGE;
@@ -91,13 +96,13 @@ public class EchoesAdminConfigScreen extends Screen {
             int rowY = modulesStartY + (i - from) * 24;
 
             Text labelText = moduleLabel(entry);
-            addDrawableChild(new TextWidget(centerX - 150, rowY + 6, 220, 10, labelText, textRenderer));
+            addDrawableChild(new TextWidget(panelLeft, rowY + 6, panelWidth - 110, 10, labelText, textRenderer));
 
             ButtonWidget toggle = ButtonWidget.builder(statusText(entry.enabled()), value -> {
                         boolean next = !entry.enabled();
                         ConfigMenuClientState.send(ConfigUpdatePayload.module(entry.id(), next));
                     })
-                    .dimensions(centerX + 80, rowY, 100, 20)
+                    .dimensions(panelRight - 100, rowY, 100, 20)
                     .build();
             moduleButtons.add(toggle);
             addDrawableChild(toggle);
@@ -110,7 +115,7 @@ public class EchoesAdminConfigScreen extends Screen {
                         init();
                     }
                 })
-                .dimensions(centerX - 150, navY, 40, 20)
+                .dimensions(panelLeft, navY, 40, 20)
                 .build();
         nextButton = ButtonWidget.builder(Text.literal(">"), button -> {
                     if ((page + 1) * MODULES_PER_PAGE < data.modules().size()) {
@@ -118,17 +123,17 @@ public class EchoesAdminConfigScreen extends Screen {
                         init();
                     }
                 })
-                .dimensions(centerX + 110, navY, 40, 20)
+                .dimensions(panelRight - 40, navY, 40, 20)
                 .build();
         addDrawableChild(prevButton);
         addDrawableChild(nextButton);
 
         int buttonsY = navY + 26;
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"), button -> close())
-                .dimensions(centerX - 150, buttonsY, 140, 20)
+                .dimensions(panelLeft, buttonsY, panelWidth / 2 - 8, 20)
                 .build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.cancel"), button -> close())
-                .dimensions(centerX + 10, buttonsY, 140, 20)
+                .dimensions(panelLeft + panelWidth / 2 + 8, buttonsY, panelWidth / 2 - 8, 20)
                 .build());
     }
 

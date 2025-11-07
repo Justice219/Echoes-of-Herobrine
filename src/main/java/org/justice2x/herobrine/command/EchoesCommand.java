@@ -5,6 +5,9 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandRegistryAccess;
 import net.minecraft.command.CommandSource;
@@ -42,6 +45,8 @@ import java.util.Locale;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 import static net.minecraft.server.command.CommandManager.argument;
 import static net.minecraft.server.command.CommandManager.literal;
@@ -104,14 +109,30 @@ public final class EchoesCommand {
                                                         }))))
                         )
                         .then(literal("trigger").requires(EchoesCommand::isAdmin)
-                                .then(argument("module", IdentifierArgumentType.identifier())
+                                .then(literal("list")
+                                        .executes(context -> listTriggers(context.getSource(), null))
+                                        .then(argument("player", EntityArgumentType.player())
+                                                .executes(context -> listTriggers(context.getSource(),
+                                                        EntityArgumentType.getPlayer(context, "player")))))
+                                .then(argument("module", StringArgumentType.word())
+                                        .suggests(EchoesCommand::suggestModules)
                                         .executes(context -> {
-                                            Identifier module = IdentifierArgumentType.getIdentifier(context, "module");
+                                            String token = StringArgumentType.getString(context, "module");
+                                            Identifier module = resolveModule(token);
+                                            if (module == null) {
+                                                context.getSource().sendError(Text.literal("[Echoes] Module '" + token + "' not found."));
+                                                return 0;
+                                            }
                                             return triggerModule(context.getSource(), module, null);
                                         })
                                         .then(argument("player", EntityArgumentType.player())
                                                 .executes(context -> {
-                                                    Identifier module = IdentifierArgumentType.getIdentifier(context, "module");
+                                                    String token = StringArgumentType.getString(context, "module");
+                                                    Identifier module = resolveModule(token);
+                                                    if (module == null) {
+                                                        context.getSource().sendError(Text.literal("[Echoes] Module '" + token + "' not found."));
+                                                        return 0;
+                                                    }
                                                     ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
                                                     return triggerModule(context.getSource(), module, player);
                                                 }))))
@@ -125,6 +146,18 @@ public final class EchoesCommand {
                                                         IdentifierArgumentType.getIdentifier(context, "module")))
                                         ))
                         )
+                        .then(literal("debug").requires(EchoesCommand::isAdmin)
+                                .then(literal("hud")
+                                        .then(literal("on")
+                                                .executes(context -> toggleDebugHud(context.getSource(), context.getSource().getPlayerOrThrow(), true))
+                                                .then(argument("player", EntityArgumentType.player())
+                                                        .executes(context -> toggleDebugHud(context.getSource(),
+                                                                EntityArgumentType.getPlayer(context, "player"), true))))
+                                        .then(literal("off")
+                                                .executes(context -> toggleDebugHud(context.getSource(), context.getSource().getPlayerOrThrow(), false))
+                                                .then(argument("player", EntityArgumentType.player())
+                                                        .executes(context -> toggleDebugHud(context.getSource(),
+                                                                EntityArgumentType.getPlayer(context, "player"), false))))))
                         .then(literal("journal").requires(EchoesCommand::isAdmin)
                                 .executes(context -> openJournal(context.getSource()))
                         )
@@ -414,6 +447,18 @@ public final class EchoesCommand {
         return Herobrine.encounterDirector();
     }
 
+    private static CompletableFuture<Suggestions> suggestModules(CommandContext<ServerCommandSource> context,
+                                                                 SuggestionsBuilder builder) {
+        var director = director();
+        Stream<String> identifiers = director.moduleIds().stream().map(Identifier::toString);
+        Stream<String> aliases = director.aliases().stream();
+        return CommandSource.suggestMatching(Stream.concat(identifiers, aliases).distinct().toList(), builder);
+    }
+
+    private static Identifier resolveModule(String token) {
+        return director().moduleByKey(token).orElse(null);
+    }
+
     private static boolean isAdmin(ServerCommandSource source) {
         return source.hasPermissionLevel(2);
     }
@@ -439,6 +484,47 @@ public final class EchoesCommand {
                 player != null && director().isSandbox(player.getUuid())
         );
         return director().trigger(identifier, context) ? 1 : 0;
+    }
+
+    private static int listTriggers(ServerCommandSource source, ServerPlayerEntity focusPlayer) {
+        var director = director();
+        if (director.moduleIds().isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] No manifestation modules registered.").formatted(Formatting.GRAY), false);
+            return 0;
+        }
+        double suspicion = focusPlayer != null ? Herobrine.suspicionTracker().getPlayerSuspicion(focusPlayer.getUuid()) : Double.NaN;
+        String header = "[Echoes] Triggerable modules" + (focusPlayer != null
+                ? " for " + focusPlayer.getName().getString() + " (suspicion=" + format(suspicion) + ")"
+                : "");
+        source.sendFeedback(() -> Text.literal(header).formatted(Formatting.AQUA), false);
+        director.moduleIds().stream()
+                .sorted(Identifier::compareTo)
+                .forEach(id -> director.definition(id).ifPresent(definition -> {
+                    double min = definition.tuning().minSuspicion();
+                    boolean ready = focusPlayer == null || suspicion >= min;
+                    Formatting color = focusPlayer == null ? Formatting.DARK_GRAY : (ready ? Formatting.GREEN : Formatting.RED);
+                    String prefix = focusPlayer == null ? "- " : (ready ? "✔ " : "✖ ");
+                    String handle = definition.commandAlias() == null ? id.toString() : definition.commandAlias();
+                    Text line = Text.literal(prefix + handle + " [" + id + "] persona=" + definition.persona().name().toLowerCase(Locale.ROOT) +
+                            " min=" + format(min) + " cooldown=" + definition.cooldownTicks() + "t")
+                            .formatted(color);
+                    source.sendFeedback(() -> line, false);
+                }));
+        return 1;
+    }
+
+    private static int toggleDebugHud(ServerCommandSource source, ServerPlayerEntity target, boolean enabled) {
+        if (enabled) {
+            Herobrine.debugHud().enable(target);
+        } else {
+            Herobrine.debugHud().disable(target);
+        }
+        if (source.getEntity() != target) {
+            source.sendFeedback(() -> Text.literal("[Echoes] Debug HUD " + (enabled ? "enabled" : "disabled") +
+                            " for " + target.getName().getString() + ".").formatted(Formatting.GREEN),
+                    false);
+        }
+        return 1;
     }
 
     private static int spawnRitualTemplate(ServerCommandSource source, Identifier ritualId, BlockPos anchor) throws CommandSyntaxException {

@@ -2,6 +2,9 @@ package org.justice2x.herobrine.encounter;
 
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
@@ -38,5 +41,19 @@ public final class ApparitionSummoner {
         float pitch = targetPlayer != null ? targetPlayer.getPitch() : rotation.y;
         apparition.refreshPositionAndAngles(spawnPos.x, spawnPos.y, spawnPos.z, yaw, pitch);
         world.spawnEntity(apparition);
+        if (targetPlayer != null) {
+            sendWhisper(targetPlayer, definition);
+        }
+    }
+
+    private static void sendWhisper(ServerPlayerEntity player, EncounterDefinition definition) {
+        Text line = Text.literal(switch (definition.persona()) {
+            case HUNTER -> "He watches from the treeline...";
+            case TRICKSTER -> "Did you think the ritual was yours to control?";
+            case OMEN -> "Legends cling to you now.";
+            default -> "The air fractures as his gaze lands on you.";
+        }).formatted(Formatting.DARK_RED);
+        player.sendMessage(Text.literal("[Herobrine] ").formatted(Formatting.GRAY).append(line), false);
+        player.playSound(SoundEvents.ENTITY_ENDERMAN_STARE, 0.4f, 0.5f);
     }
 }

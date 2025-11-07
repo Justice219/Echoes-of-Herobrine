@@ -1,6 +1,10 @@
 # Echoes of Herobrine — Task Tracker
 
 - [x] Investigate canonical shrine rejection spam when lighting rituals (Nov 6).
+- [x] Add `/echoes trigger list` helper + tuned suspicion decay & shrine manifest pacing (Nov 6).
+- [x] Add apparition whispers + toggleable debug HUD overlay (Nov 6).
+- [x] Fix admin config UI so controls stay on-screen at all resolutions (Nov 6).
+- [x] Ensure every encounter JSON tag drives an in-game effect (Nov 6).
 - [x] Draft comprehensive PRD aligning Echoes vision with *From the Fog* improvements (`docs/PRD.md`).
 - [x] Refresh `AGENTS.md` to reflect workflow, structure, and security guidelines.
 - [x] Restore Gradle wrapper scripts + binaries so `./gradlew build` works cross-platform.
@@ -71,3 +75,8 @@ Keep this tracker synchronized with PRD milestones before implementing features.
 - [x] Implement environmental manifestation hooks for classic Herobrine signs and defoliated trees.
 - [x] Author datapack entries for the new manifestations so directors can schedule them.
 - [x] Validate the new content via `./gradlew build` and sandbox triggers once implemented.
+
+## Aggression Ramp
+- [x] Model an aggression pressure that grows over time + suspicion to push new manifestations.
+- [x] Auto-trigger high-intensity manifestations once aggression crosses thresholds.
+- [x] Document the new system and re-run `./gradlew build` for validation.

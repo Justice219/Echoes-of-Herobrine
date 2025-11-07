@@ -26,7 +26,7 @@ public final class SuspicionTracker {
 
     private static final double MIN_SUSPICION = 0.0;
     private static final double MAX_SUSPICION = 100.0;
-    private static final double DECAY_PER_SECOND = 0.05; // baseline decay back to calm
+    private static final double DECAY_PER_SECOND = 0.02; // baseline decay back to calm
     private static final int HISTORY_LIMIT = 10;
 
     private final Map<UUID, SuspicionLedger> playerSuspicion = new ConcurrentHashMap<>();

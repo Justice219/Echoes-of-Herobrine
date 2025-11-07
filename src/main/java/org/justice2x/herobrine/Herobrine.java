@@ -18,11 +18,13 @@ import org.justice2x.herobrine.audit.AuditLogService;
 import org.justice2x.herobrine.command.EchoesCommand;
 import org.justice2x.herobrine.compat.claim.ClaimIntegrationService;
 import org.justice2x.herobrine.config.ConfigService;
+import org.justice2x.herobrine.encounter.AggressionScheduler;
 import org.justice2x.herobrine.encounter.EncounterDefinitionReloadListener;
 import org.justice2x.herobrine.encounter.EncounterDirector;
 import org.justice2x.herobrine.entity.HerobrineEntities;
 import org.justice2x.herobrine.lore.LoreEntryReloadListener;
 import org.justice2x.herobrine.lore.LoreRegistry;
+import org.justice2x.herobrine.debug.DebugHudService;
 import org.justice2x.herobrine.migration.FogMigrationService;
 import org.justice2x.herobrine.net.ConfigMenuSyncPayload;
 import org.justice2x.herobrine.net.ConfigUpdatePayload;
@@ -32,6 +34,7 @@ import org.justice2x.herobrine.net.PlayerSettingsUpdatePayload;
 import org.justice2x.herobrine.net.TestMenuRunPayload;
 import org.justice2x.herobrine.net.TestMenuSyncPayload;
 import org.justice2x.herobrine.net.WebhookBroadcaster;
+import org.justice2x.herobrine.net.DebugHudPayload;
 import org.justice2x.herobrine.player.PlayerSettingsService;
 import org.justice2x.herobrine.ritual.RitualDefinitionReloadListener;
 import org.justice2x.herobrine.ritual.RitualManager;
@@ -60,6 +63,8 @@ public class Herobrine implements ModInitializer {
     private static final ClaimIntegrationService CLAIM_SERVICE = new ClaimIntegrationService();
     private static final PerformanceTelemetry TELEMETRY = new PerformanceTelemetry();
     private static final PlayerSettingsService PLAYER_SETTINGS = new PlayerSettingsService();
+    private static final AggressionScheduler AGGRESSION = new AggressionScheduler();
+    private static final DebugHudService DEBUG_HUD = new DebugHudService();
 
     static {
         ENCOUNTER_DIRECTOR.attachConfigService(CONFIG_SERVICE);
@@ -73,6 +78,7 @@ public class Herobrine implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(PlayerSettingsSyncPayload.ID, PlayerSettingsSyncPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ConfigMenuSyncPayload.ID, ConfigMenuSyncPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(TestMenuSyncPayload.ID, TestMenuSyncPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(DebugHudPayload.ID, DebugHudPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PlayerSettingsUpdatePayload.ID, PlayerSettingsUpdatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(ConfigUpdatePayload.ID, ConfigUpdatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(TestMenuRunPayload.ID, TestMenuRunPayload.CODEC);
@@ -97,10 +103,14 @@ public class Herobrine implements ModInitializer {
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 server.execute(() -> PLAYER_SETTINGS.sync(handler.getPlayer(), false)));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                server.execute(() -> DEBUG_HUD.remove(handler.getPlayer().getUuid())));
 
         ServerTickEvents.START_SERVER_TICK.register(server -> {
             long time = server.getOverworld().getTime();
             SUSPICION_TRACKER.tick(time);
+            AGGRESSION.tick(server);
+            DEBUG_HUD.tick(server, time);
         });
         ServerTickEvents.END_SERVER_TICK.register(STRUCTURE_MANAGER::tick);
 
@@ -112,6 +122,7 @@ public class Herobrine implements ModInitializer {
             SUSPICION_TRACKER.purge();
             AUDIT_LOG.detach();
             PLAYER_SETTINGS.detach();
+            DEBUG_HUD.clear();
         });
     }
 
@@ -157,6 +168,10 @@ public class Herobrine implements ModInitializer {
 
     public static PlayerSettingsService playerSettings() {
         return PLAYER_SETTINGS;
+    }
+
+    public static DebugHudService debugHud() {
+        return DEBUG_HUD;
     }
 
     public static void sendConfigMenu(ServerPlayerEntity player, boolean openScreen) {

@@ -86,7 +86,8 @@ public final class TestScenarioRegistry {
                     "Cross-Dimension Pulse",
                     "Synthetic broadcast validating Nether/End listeners.",
                     EnumSet.allOf(EncounterPhase.class),
-                    tuning
+                    tuning,
+                    "cross_dim_pulse"
             );
             EncounterContext context = contextFor(source);
             ManifestationReplicator.broadcast(definition, context);

@@ -1,5 +1,6 @@
 {
   "persona": "watcher",
+  "command": "warning_sign",
   "title": "Carved Warning",
   "description": "Fresh signs stake the ground with frantic words no one wrote.",
   "cooldown_ticks": 1600,

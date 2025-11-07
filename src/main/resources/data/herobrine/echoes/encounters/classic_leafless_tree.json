@@ -1,5 +1,6 @@
 {
   "persona": "trickster",
+  "command": "leafless_tree",
   "title": "Stripped Grove",
   "description": "Nearby trees lose their leaves in an instant, leaving skeletal trunks.",
   "cooldown_ticks": 2000,

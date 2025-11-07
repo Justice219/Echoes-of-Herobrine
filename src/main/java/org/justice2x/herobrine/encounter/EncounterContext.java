@@ -12,8 +12,18 @@ public record EncounterContext(
         ServerPlayerEntity player,
         ServerCommandSource source,
         EncounterPersona persona,
-        boolean sandboxMode
+        boolean sandboxMode,
+        boolean silent
 ) {
+
+    public EncounterContext(MinecraftServer server,
+                            ServerPlayerEntity player,
+                            ServerCommandSource source,
+                            EncounterPersona persona,
+                            boolean sandboxMode) {
+        this(server, player, source, persona, sandboxMode, false);
+    }
+
     public boolean hasPlayer() {
         return player != null;
     }

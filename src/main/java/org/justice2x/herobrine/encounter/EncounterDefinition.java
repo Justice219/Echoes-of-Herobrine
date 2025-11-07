@@ -22,7 +22,8 @@ public record EncounterDefinition(
         String title,
         String description,
         Set<EncounterPhase> phases,
-        ManifestationTuning tuning
+        ManifestationTuning tuning,
+        String commandAlias
 ) {
 
     public static EncounterDefinition fromJson(Identifier id, JsonObject json) {
@@ -35,13 +36,15 @@ public record EncounterDefinition(
         String description = json.has("description") ? json.get("description").getAsString() : "No description";
         Set<EncounterPhase> phases = parsePhases(json);
         ManifestationTuning tuning = parseTuning(json, persona);
-        return new EncounterDefinition(id, persona, weight, cooldown, title, description, phases, tuning);
+        String alias = parseAlias(id, json);
+        return new EncounterDefinition(id, persona, weight, cooldown, title, description, phases, tuning, alias);
     }
 
     public EncounterDefinition {
         phases = phases == null || phases.isEmpty()
                 ? EnumSet.allOf(EncounterPhase.class)
                 : EnumSet.copyOf(phases);
+        commandAlias = sanitizeAlias(commandAlias == null ? deriveAlias(id) : commandAlias);
     }
 
     private static ManifestationTuning parseTuning(JsonObject json, EncounterPersona fallbackPersona) {
@@ -88,6 +91,28 @@ public record EncounterDefinition(
 
     public boolean meetsSuspicion(double suspicion) {
         return suspicion >= tuning.minSuspicion();
+    }
+
+    private static String parseAlias(Identifier id, JsonObject json) {
+        if (!json.has("command")) {
+            return deriveAlias(id);
+        }
+        String raw = json.get("command").getAsString();
+        return sanitizeAlias(raw);
+    }
+
+    private static String deriveAlias(Identifier id) {
+        String path = id.getPath();
+        int slash = path.lastIndexOf('/');
+        return slash >= 0 ? path.substring(slash + 1) : path;
+    }
+
+    private static String sanitizeAlias(String value) {
+        if (value == null) {
+            return null;
+        }
+        String normalized = value.strip().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_\\-./]", "");
+        return normalized.isEmpty() ? null : normalized;
     }
 
     private static Set<EncounterPhase> parsePhases(JsonObject json) {

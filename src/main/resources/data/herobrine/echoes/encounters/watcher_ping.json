@@ -1,5 +1,6 @@
 {
   "persona": "watcher",
+  "command": "watcher_ping",
   "title": "Watcher Ping",
   "description": "Subtle whispers sweep across chunks to test the scheduler wiring.",
   "cooldown_ticks": 400,

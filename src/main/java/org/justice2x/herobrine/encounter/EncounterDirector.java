@@ -10,6 +10,7 @@ import org.justice2x.herobrine.api.EchoesEvents;
 import org.justice2x.herobrine.config.ConfigService;
 
 import java.util.ArrayDeque;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Locale;
@@ -33,6 +34,7 @@ public final class EncounterDirector {
     private final Map<EncounterPersona, Double> legacyPersonaWeights = new EnumMap<>(EncounterPersona.class);
     private final ArrayDeque<ManifestationRecord> feed = new ArrayDeque<>(64);
     private final Map<Identifier, Long> moduleCooldowns = new ConcurrentHashMap<>();
+    private final Map<String, Identifier> aliasIndex = new ConcurrentHashMap<>();
     private long feedSequence = 0L;
     private ConfigService configService;
     private volatile boolean paused;
@@ -42,6 +44,7 @@ public final class EncounterDirector {
         definitions.clear();
         definitions.putAll(newDefinitions);
         moduleCooldowns.keySet().retainAll(newDefinitions.keySet());
+        rebuildAliasIndex();
         if (definitions.isEmpty()) {
             Herobrine.LOGGER.warn("[Echoes] No encounter definitions found; director will idle until datapack reload.");
         } else {
@@ -53,8 +56,27 @@ public final class EncounterDirector {
         return Collections.unmodifiableSet(definitions.keySet());
     }
 
+    public Collection<EncounterDefinition> definitionsView() {
+        return Collections.unmodifiableCollection(definitions.values());
+    }
+
     public Optional<EncounterDefinition> definition(Identifier id) {
         return Optional.ofNullable(definitions.get(id));
+    }
+
+    public Optional<Identifier> moduleByKey(String key) {
+        if (key == null || key.isBlank()) {
+            return Optional.empty();
+        }
+        Identifier parsed = Identifier.tryParse(key);
+        if (parsed != null && definitions.containsKey(parsed)) {
+            return Optional.of(parsed);
+        }
+        return Optional.ofNullable(aliasIndex.get(key.toLowerCase(Locale.ROOT)));
+    }
+
+    public Set<String> aliases() {
+        return Collections.unmodifiableSet(aliasIndex.keySet());
     }
 
     public EncounterPersona resolvePersona(UUID playerId) {
@@ -186,15 +208,21 @@ public final class EncounterDirector {
             ServerCommandSource source = context.source();
             String message = "[Echoes] Triggered '" + definition.id() + "' persona=" + definition.persona() +
                     (context.sandboxMode() ? " [sandbox]" : "");
+            String actor = context.hasPlayer() && !context.silent()
+                    ? context.player().getName().getString()
+                    : "system";
 
-            if (context.hasPlayer()) {
-                ServerPlayerEntity player = context.player();
-                player.sendMessage(Text.literal(message).formatted(Formatting.GOLD), false);
-            }
-            source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
-            if (context.server() != null) {
-                context.server().getPlayerManager().broadcast(Text.literal(message).formatted(Formatting.GOLD), false);
-                String actor = context.hasPlayer() ? context.player().getName().getString() : "system";
+            if (!context.silent()) {
+                if (context.hasPlayer()) {
+                    ServerPlayerEntity player = context.player();
+                    player.sendMessage(Text.literal(message).formatted(Formatting.GOLD), false);
+                }
+                source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
+                if (context.server() != null) {
+                    context.server().getPlayerManager().broadcast(Text.literal(message).formatted(Formatting.GOLD), false);
+                    recordManifestation(definition.id(), context.persona(), context.sandboxMode(), actor, gameTime);
+                }
+            } else if (context.server() != null) {
                 recordManifestation(definition.id(), context.persona(), context.sandboxMode(), actor, gameTime);
             }
             EchoesEvents.ManifestationSignal signal = new EchoesEvents.ManifestationSignal(
@@ -243,6 +271,20 @@ public final class EncounterDirector {
 
     private synchronized void recordAudit(String actor, String action) {
         Herobrine.auditLog().record(actor, action);
+    }
+
+    private void rebuildAliasIndex() {
+        aliasIndex.clear();
+        definitions.values().forEach(def -> {
+            String alias = def.commandAlias();
+            if (alias == null || alias.isBlank()) {
+                return;
+            }
+            Identifier existing = aliasIndex.putIfAbsent(alias, def.id());
+            if (existing != null && !existing.equals(def.id())) {
+                Herobrine.LOGGER.warn("[Echoes] Duplicate alias '{}' between {} and {}; keeping first.", alias, existing, def.id());
+            }
+        });
     }
 
     public record ManifestationRecord(long sequence, Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {}

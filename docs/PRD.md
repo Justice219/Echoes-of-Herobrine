@@ -38,6 +38,7 @@ Deliver the most advanced, atmospheric, and replayable Herobrine experience on F
 - Runtime config service + chat-driven operator controls (intensity, modules, shrine toggle) are implemented; GUI overlay remains on roadmap.
 - Modrinth deploy automation in place for every build to speed beta iteration.
 - QA harness seeded with `/echoes test <scenario>` so designers can trigger suspicion spikes or encounter pings without external tooling.
+- New aggression pressure scheduler now sits beside the director so idle suspicion automatically spills into progressively more violent manifestations—servers that ignore warning signs will still feel hunted.
 
 ## Near-Term Deliverables
 - **Shrine & Apparition Loop** – Finalize the shrine summoning flow with a bespoke apparition entity that leverages the dedicated skin, scripted spawn VO/SFX, loot hooks, and deterministic despawn logic tied to encounter director phases.

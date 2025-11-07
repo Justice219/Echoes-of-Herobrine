@@ -1,12 +1,13 @@
 {
   "persona": "hunter",
+  "command": "shrine",
   "title": "Shrine Summoning",
   "description": "Lighting the golden shrine invites a directed manifestation tied to rituals.",
-  "cooldown_ticks": 2400,
-  "weight": 0.0,
-  "duration_ticks": 200,
-  "suspicion_delta": 15.0,
-  "min_suspicion": 10.0,
+  "cooldown_ticks": 600,
+  "weight": 1.0,
+  "duration_ticks": 400,
+  "suspicion_delta": 22.0,
+  "min_suspicion": 0.0,
   "shared_vision": true,
   "tags": [
     "apparition",
