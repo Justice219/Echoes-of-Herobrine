@@ -1,0 +1,21 @@
+{
+  "persona": "omen",
+  "title": "Beacon Burn",
+  "description": "Beacon beams stutter with static and project sigils into clouds.",
+  "cooldown_ticks": 2000,
+  "weight": 0.4,
+  "duration_ticks": 200,
+  "suspicion_delta": 8.0,
+  "min_suspicion": 15.0,
+  "shared_vision": true,
+  "tags": [
+    "beacon",
+    "structure"
+  ],
+  "persona_tags": [
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:block.beacon.activate"
+  ]
+}

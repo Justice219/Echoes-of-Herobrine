@@ -6,11 +6,13 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.api.EchoesEvents;
 import org.justice2x.herobrine.config.ConfigService;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -30,14 +32,16 @@ public final class EncounterDirector {
     private final Set<UUID> sandboxPlayers = ConcurrentHashMap.newKeySet();
     private final Map<EncounterPersona, Double> legacyPersonaWeights = new EnumMap<>(EncounterPersona.class);
     private final ArrayDeque<ManifestationRecord> feed = new ArrayDeque<>(64);
-    private final ArrayDeque<AuditEntry> auditLog = new ArrayDeque<>(16);
+    private final Map<Identifier, Long> moduleCooldowns = new ConcurrentHashMap<>();
     private long feedSequence = 0L;
     private ConfigService configService;
     private volatile boolean paused;
+    private volatile EncounterPhase phase = EncounterPhase.SEEDING;
 
     public void reload(Map<Identifier, EncounterDefinition> newDefinitions) {
         definitions.clear();
         definitions.putAll(newDefinitions);
+        moduleCooldowns.keySet().retainAll(newDefinitions.keySet());
         if (definitions.isEmpty()) {
             Herobrine.LOGGER.warn("[Echoes] No encounter definitions found; director will idle until datapack reload.");
         } else {
@@ -84,6 +88,10 @@ public final class EncounterDirector {
         return paused;
     }
 
+    public EncounterPhase phase() {
+        return phase;
+    }
+
     public void pause(String actor) {
         if (paused) {
             return;
@@ -102,39 +110,109 @@ public final class EncounterDirector {
         Herobrine.LOGGER.info("[Echoes] Encounter director resumed by {}.", actor);
     }
 
-    public boolean trigger(Identifier id, EncounterContext context) {
-        EncounterDefinition definition = definitions.get(id);
-        if (definition == null) {
+    public boolean setPhase(EncounterPhase nextPhase, String actor) {
+        if (nextPhase == null || nextPhase == phase) {
             return false;
         }
-        if (paused) {
-            context.source().sendFeedback(() ->
-                            Text.literal("[Echoes] Director paused; ignoring trigger '" + id + "'.").formatted(Formatting.YELLOW),
-                    false);
-            return false;
-        }
-        if (configService != null && !configService.isModuleEnabled(id.toString())) {
-            context.source().sendFeedback(() ->
-                            Text.literal("[Echoes] Module '" + id + "' disabled in config.").formatted(Formatting.YELLOW),
-                    false);
-            return false;
-        }
-        ServerCommandSource source = context.source();
-        String message = "[Echoes] Triggered '" + definition.id() + "' persona=" + definition.persona() +
-                (context.sandboxMode() ? " [sandbox]" : "");
-
-        if (context.hasPlayer()) {
-            ServerPlayerEntity player = context.player();
-            player.sendMessage(Text.literal(message).formatted(Formatting.GOLD), false);
-        }
-        source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
-        if (context.server() != null) {
-            context.server().getPlayerManager().broadcast(Text.literal(message).formatted(Formatting.GOLD), false);
-            String actor = context.hasPlayer() ? context.player().getName().getString() : "system";
-            recordManifestation(definition.id(), context.persona(), context.sandboxMode(), actor, context.server().getOverworld().getTime());
-        }
-        // TODO: invoke actual manifestation logic once modules are implemented.
+        phase = nextPhase;
+        recordAudit(actor, "setstate:" + nextPhase.id());
+        Herobrine.LOGGER.info("[Echoes] Encounter director phase -> {} (by {}).", nextPhase.name(), actor);
         return true;
+    }
+
+    public boolean trigger(Identifier id, EncounterContext context) {
+        long start = System.nanoTime();
+        boolean executed = false;
+        try {
+            EncounterDefinition definition = definitions.get(id);
+            if (definition == null) {
+                return false;
+            }
+            if (context.server() == null) {
+                return false;
+            }
+            EncounterPhase currentPhase = phase;
+            if (!definition.supportsPhase(currentPhase)) {
+                context.source().sendFeedback(() ->
+                                Text.literal("[Echoes] '" + id + "' unavailable during " + currentPhase.displayName() + " phase.")
+                                        .formatted(Formatting.YELLOW),
+                        false);
+                return false;
+            }
+            if (paused) {
+                context.source().sendFeedback(() ->
+                                Text.literal("[Echoes] Director paused; ignoring trigger '" + id + "'.").formatted(Formatting.YELLOW),
+                        false);
+                return false;
+            }
+            if (configService != null && !configService.isModuleEnabled(id.toString())) {
+                context.source().sendFeedback(() ->
+                                Text.literal("[Echoes] Module '" + id + "' disabled in config.").formatted(Formatting.YELLOW),
+                        false);
+                return false;
+            }
+            if (!definition.supportsPersona(context.persona())) {
+                context.source().sendFeedback(() ->
+                                Text.literal("[Echoes] Persona '" + context.persona().name().toLowerCase(Locale.ROOT) +
+                                        "' cannot trigger " + id + ".").formatted(Formatting.YELLOW),
+                        false);
+                return false;
+            }
+            if (context.hasPlayer()) {
+                double suspicion = Herobrine.suspicionTracker().getPlayerSuspicion(context.player().getUuid());
+                if (!definition.meetsSuspicion(suspicion)) {
+                    context.source().sendFeedback(() ->
+                                    Text.literal("[Echoes] Player suspicion " + String.format(Locale.ROOT, "%.1f", suspicion) +
+                                            " below requirement (" + definition.tuning().minSuspicion() + ") for " + id + ".")
+                                            .formatted(Formatting.YELLOW),
+                            false);
+                    return false;
+                }
+            }
+            long gameTime = context.server().getOverworld().getTime();
+            if (definition.cooldownTicks() > 0) {
+                long last = moduleCooldowns.getOrDefault(id, Long.MIN_VALUE);
+                long elapsed = gameTime - last;
+                if (last != Long.MIN_VALUE && elapsed < definition.cooldownTicks()) {
+                    long remaining = definition.cooldownTicks() - elapsed;
+                    context.source().sendFeedback(() ->
+                                    Text.literal("[Echoes] '" + id + "' cooling down (" + remaining + " ticks left).")
+                                            .formatted(Formatting.YELLOW),
+                            false);
+                    return false;
+                }
+            }
+            moduleCooldowns.put(id, gameTime);
+            ServerCommandSource source = context.source();
+            String message = "[Echoes] Triggered '" + definition.id() + "' persona=" + definition.persona() +
+                    (context.sandboxMode() ? " [sandbox]" : "");
+
+            if (context.hasPlayer()) {
+                ServerPlayerEntity player = context.player();
+                player.sendMessage(Text.literal(message).formatted(Formatting.GOLD), false);
+            }
+            source.sendFeedback(() -> Text.literal(message).formatted(Formatting.GOLD), false);
+            if (context.server() != null) {
+                context.server().getPlayerManager().broadcast(Text.literal(message).formatted(Formatting.GOLD), false);
+                String actor = context.hasPlayer() ? context.player().getName().getString() : "system";
+                recordManifestation(definition.id(), context.persona(), context.sandboxMode(), actor, gameTime);
+            }
+            EchoesEvents.ManifestationSignal signal = new EchoesEvents.ManifestationSignal(
+                    definition.id(),
+                    context.persona(),
+                    currentPhase,
+                    context.sandboxMode(),
+                    context.source(),
+                    context.player()
+            );
+            EchoesEvents.MANIFESTATION_STARTED.invoker().onManifestation(signal);
+            ManifestationExecutor.run(definition, context);
+            EchoesEvents.MANIFESTATION_COMPLETED.invoker().onManifestation(signal);
+            executed = true;
+            return true;
+        } finally {
+            Herobrine.telemetry().recordEncounter(id, System.nanoTime() - start, executed);
+        }
     }
 
     public void applyLegacyPersonaWeights(Map<EncounterPersona, Double> weights) {
@@ -155,10 +233,6 @@ public final class EncounterDirector {
         return feed.stream().limit(limit).toList();
     }
 
-    public synchronized java.util.List<AuditEntry> recentAuditLog(int limit) {
-        return auditLog.stream().limit(limit).toList();
-    }
-
     private synchronized void recordManifestation(Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {
         feedSequence++;
         feed.addFirst(new ManifestationRecord(feedSequence, moduleId, persona, sandbox, actor, gameTime));
@@ -168,13 +242,8 @@ public final class EncounterDirector {
     }
 
     private synchronized void recordAudit(String actor, String action) {
-        auditLog.addFirst(new AuditEntry(System.currentTimeMillis(), actor, action));
-        while (auditLog.size() > 16) {
-            auditLog.removeLast();
-        }
+        Herobrine.auditLog().record(actor, action);
     }
 
     public record ManifestationRecord(long sequence, Identifier moduleId, EncounterPersona persona, boolean sandbox, String actor, long gameTime) {}
-
-    public record AuditEntry(long timestamp, String actor, String action) {}
 }

@@ -1,0 +1,21 @@
+{
+  "persona": "omen",
+  "title": "Void Glitch",
+  "description": "Chunks ahead flicker with void noise, forcing teams to regroup.",
+  "cooldown_ticks": 1800,
+  "weight": 0.5,
+  "duration_ticks": 180,
+  "suspicion_delta": 9.5,
+  "min_suspicion": 20.0,
+  "shared_vision": true,
+  "tags": [
+    "void",
+    "glitch"
+  ],
+  "persona_tags": [
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:block.anvil.land"
+  ]
+}

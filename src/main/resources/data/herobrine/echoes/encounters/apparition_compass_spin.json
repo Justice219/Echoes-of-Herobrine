@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Compass Spin",
+  "description": "Compasses spin wildly and land on shrine coordinates.",
+  "cooldown_ticks": 700,
+  "weight": 0.9,
+  "duration_ticks": 120,
+  "suspicion_delta": 4.0,
+  "min_suspicion": 5.0,
+  "shared_vision": true,
+  "tags": [
+    "navigation",
+    "hint"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:item.compass.compare"
+  ]
+}

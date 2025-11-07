@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Bed Crease",
+  "description": "Beds depress beside sleeping players showing unseen company.",
+  "cooldown_ticks": 1800,
+  "weight": 0.8,
+  "duration_ticks": 200,
+  "suspicion_delta": 6.0,
+  "min_suspicion": 12.0,
+  "shared_vision": false,
+  "tags": [
+    "sleep",
+    "apparition"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.villager.ambient"
+  ]
+}

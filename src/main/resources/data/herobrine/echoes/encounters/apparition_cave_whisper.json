@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Cave Whisper",
+  "description": "Layered whispers pan around spelunkers before a sudden hush.",
+  "cooldown_ticks": 900,
+  "weight": 1.1,
+  "duration_ticks": 160,
+  "suspicion_delta": 3.5,
+  "min_suspicion": 4.0,
+  "shared_vision": true,
+  "tags": [
+    "audio",
+    "apparition"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:ambient.cave"
+  ]
+}

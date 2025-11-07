@@ -1,0 +1,22 @@
+{
+  "persona": "hunter",
+  "title": "Portal Drain",
+  "description": "Nether portal particles reverse direction and silence the frame.",
+  "cooldown_ticks": 1400,
+  "weight": 0.7,
+  "duration_ticks": 160,
+  "suspicion_delta": 7.5,
+  "min_suspicion": 11.0,
+  "shared_vision": true,
+  "tags": [
+    "portal",
+    "nether"
+  ],
+  "persona_tags": [
+    "HUNTER",
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:block.portal.ambient"
+  ]
+}

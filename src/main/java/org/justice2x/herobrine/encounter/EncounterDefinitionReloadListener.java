@@ -8,6 +8,7 @@ import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
 import org.justice2x.herobrine.config.ConfigService;
+import org.justice2x.herobrine.testing.TestScenarioRegistry;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -51,6 +52,7 @@ public final class EncounterDefinitionReloadListener implements SimpleSynchronou
                     }
                 });
         director.reload(loaded);
+        TestScenarioRegistry.syncEncounterScenarios(director.moduleIds());
         configService.onDefinitionsReloaded();
     }
 }

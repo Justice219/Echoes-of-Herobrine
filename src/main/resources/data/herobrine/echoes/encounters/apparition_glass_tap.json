@@ -1,0 +1,22 @@
+{
+  "persona": "trickster",
+  "title": "Glass Tap",
+  "description": "Windows rattle as if inspected from the other side of reality.",
+  "cooldown_ticks": 750,
+  "weight": 1.0,
+  "duration_ticks": 80,
+  "suspicion_delta": 3.0,
+  "min_suspicion": 6.0,
+  "shared_vision": false,
+  "tags": [
+    "apparition",
+    "structure"
+  ],
+  "persona_tags": [
+    "TRICKSTER",
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.glass.hit"
+  ]
+}

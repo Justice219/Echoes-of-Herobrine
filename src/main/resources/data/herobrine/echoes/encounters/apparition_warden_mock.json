@@ -1,0 +1,21 @@
+{
+  "persona": "hunter",
+  "title": "Warden Mock",
+  "description": "Imitation warden heartbeats lure players before cutting abruptly.",
+  "cooldown_ticks": 1200,
+  "weight": 0.5,
+  "duration_ticks": 120,
+  "suspicion_delta": 7.0,
+  "min_suspicion": 9.0,
+  "shared_vision": true,
+  "tags": [
+    "audio",
+    "warden"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.warden.heartbeat"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "persona": "trickster",
+  "title": "Totem Shift",
+  "description": "Totems inside inventories glow and swap slots briefly.",
+  "cooldown_ticks": 1600,
+  "weight": 0.7,
+  "duration_ticks": 60,
+  "suspicion_delta": 7.0,
+  "min_suspicion": 9.0,
+  "shared_vision": false,
+  "tags": [
+    "inventory",
+    "totem"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:item.totem.use"
+  ]
+}

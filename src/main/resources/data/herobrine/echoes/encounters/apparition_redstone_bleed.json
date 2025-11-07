@@ -1,0 +1,21 @@
+{
+  "persona": "trickster",
+  "title": "Redstone Bleed",
+  "description": "Redstone dust animates and writes coordinates before fading.",
+  "cooldown_ticks": 1000,
+  "weight": 0.9,
+  "duration_ticks": 140,
+  "suspicion_delta": 4.5,
+  "min_suspicion": 7.0,
+  "shared_vision": true,
+  "tags": [
+    "redstone",
+    "glyph"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.redstone_torch.burnout"
+  ]
+}

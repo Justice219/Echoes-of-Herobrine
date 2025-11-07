@@ -1,0 +1,22 @@
+{
+  "persona": "trickster",
+  "title": "Mirror Mutters",
+  "description": "Cauldrons reflect silhouettes that whisper counter-rituals.",
+  "cooldown_ticks": 1500,
+  "weight": 0.4,
+  "duration_ticks": 160,
+  "suspicion_delta": 5.0,
+  "min_suspicion": 10.0,
+  "shared_vision": true,
+  "tags": [
+    "cauldron",
+    "ritual"
+  ],
+  "persona_tags": [
+    "TRICKSTER",
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:entity.vex.ambient"
+  ]
+}

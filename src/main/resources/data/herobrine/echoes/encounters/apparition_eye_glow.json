@@ -1,0 +1,22 @@
+{
+  "persona": "omen",
+  "title": "Far Eyes",
+  "description": "Herobrine eyes glow from treelines visible to every nearby player.",
+  "cooldown_ticks": 1300,
+  "weight": 0.5,
+  "duration_ticks": 120,
+  "suspicion_delta": 5.0,
+  "min_suspicion": 10.0,
+  "shared_vision": true,
+  "tags": [
+    "visual",
+    "outdoor"
+  ],
+  "persona_tags": [
+    "OMEN",
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.amethyst_block.chime"
+  ]
+}

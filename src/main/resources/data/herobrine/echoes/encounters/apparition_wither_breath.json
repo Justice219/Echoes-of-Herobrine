@@ -1,0 +1,21 @@
+{
+  "persona": "hunter",
+  "title": "Wither Breath",
+  "description": "A cold wither-like breath rushes through tunnels and chills armor.",
+  "cooldown_ticks": 1100,
+  "weight": 0.6,
+  "duration_ticks": 160,
+  "suspicion_delta": 6.0,
+  "min_suspicion": 8.0,
+  "shared_vision": true,
+  "tags": [
+    "breath",
+    "chill"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.wither.ambient"
+  ]
+}

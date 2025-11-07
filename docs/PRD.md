@@ -134,7 +134,11 @@ Echoes should import *From the Fog*’s lore files, sound banks, and config togg
 - Dev command `/echoes debug` enabling free-cam spectating of Herobrine entity.
 - Content creator sandbox world plus documentation for adding scares.
 - Optional analytics hook (event counts, scare success) via server log emitters; no external network calls unless server explicitly enables webhooks.
+- `/echoes perf dump` surfaces encounter timings + suspicion rates; CI `gradlew perfBudget` runs Gradle profiles with a <1s budget gate.
+- Webhook schema documented in `docs/webhooks.md`; endpoints receive manifestation/shrine payloads when `webhookEndpoints` are configured.
 - Test harness entrypoints that can be invoked headlessly (`/echoes test <scenario>`) to validate modules during CI and manual QA.
+- Localization & translation workflow captured in `docs/localization.md`; `./gradlew lintLang` guards key ordering.
+- Server operator + player-facing knobs documented in `docs/configuration.md`, migrations in `docs/migration-guide.md`.
 
 ## UX Copy & Narrative Beats
 - Key phrases (e.g., “He sees the watchers”) pre-written in multiple variations to avoid repetition.
@@ -147,6 +151,10 @@ Echoes should import *From the Fog*’s lore files, sound banks, and config togg
 - Multiplayer soak tests (≥ 8 concurrent) validating synchronized hallucinations.
 - Compatibility suite verifying migration of at least 5 real-world *From the Fog* server configs.
 - Command-driven acceptance tests that trigger each manifestation/ritual/module and assert expected world state for deterministic verification.
+
+## Feedback & Telemetry
+- `docs/beta-feedback.md` defines the release candidate feedback loop (perfBudget, perf dump, shared form).
+- Telemetry is opt-in via `docs/telemetry-opt-in.md` (audit logs, webhooks, `/echoes perf dump`), satisfying privacy requirements.
 
 ## Timeline (T-shirt sizes)
 - **M1 – Foundations (4 weeks)**: Core director, suspicion tracker, minimal manifestations, config loader.

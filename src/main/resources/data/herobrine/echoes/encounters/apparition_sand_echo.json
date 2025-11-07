@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Sand Echo",
+  "description": "Desert dunes pulse as footsteps echo seconds later.",
+  "cooldown_ticks": 800,
+  "weight": 0.9,
+  "duration_ticks": 120,
+  "suspicion_delta": 3.5,
+  "min_suspicion": 4.5,
+  "shared_vision": false,
+  "tags": [
+    "desert",
+    "footsteps"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.sand.step"
+  ]
+}

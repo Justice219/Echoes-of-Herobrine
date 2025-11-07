@@ -1,0 +1,23 @@
+{
+  "persona": "trickster",
+  "title": "Stripped Grove",
+  "description": "Nearby trees lose their leaves in an instant, leaving skeletal trunks.",
+  "cooldown_ticks": 2000,
+  "weight": 0.55,
+  "duration_ticks": 80,
+  "suspicion_delta": 7.0,
+  "min_suspicion": 8.0,
+  "shared_vision": true,
+  "tags": [
+    "classic",
+    "leafless_tree"
+  ],
+  "persona_tags": [
+    "TRICKSTER",
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.azalea.break",
+    "minecraft:block.grass.hit"
+  ]
+}

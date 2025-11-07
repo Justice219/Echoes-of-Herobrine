@@ -16,6 +16,9 @@
     "client": [
       "org.justice2x.herobrine.client.HerobrineClient"
     ],
+    "modmenu": [
+      "org.justice2x.herobrine.client.ModMenuIntegration"
+    ],
     "main": [
       "org.justice2x.herobrine.Herobrine"
     ]
@@ -27,6 +30,15 @@
       "environment": "client"
     }
   ],
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.modrinth": "https://modrinth.com/mod/echoes-of-herobrine",
+        "modmenu.website": "https://github.com/justice2x/echoes-of-herobrine"
+      },
+      "update_checker": true
+    }
+  },
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric": "*",

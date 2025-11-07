@@ -1,0 +1,80 @@
+{
+  "module": "herobrine:echoes/encounters/shrine_manifest",
+  "activation_item": "minecraft:flint_and_steel",
+  "cooldown_ticks": 2400,
+  "dimensions": [
+    "OVERWORLD"
+  ],
+  "template": {
+    "blocks": [
+      {
+        "dx": 0,
+        "dy": 0,
+        "dz": 0,
+        "block": "minecraft:netherrack"
+      },
+      {
+        "dx": 0,
+        "dy": -1,
+        "dz": 0,
+        "block": "minecraft:gold_block"
+      },
+      {
+        "dx": 1,
+        "dy": -1,
+        "dz": 0,
+        "block": "minecraft:gold_block"
+      },
+      {
+        "dx": -1,
+        "dy": -1,
+        "dz": 0,
+        "block": "minecraft:gold_block"
+      },
+      {
+        "dx": 0,
+        "dy": -1,
+        "dz": 1,
+        "block": "minecraft:gold_block"
+      },
+      {
+        "dx": 0,
+        "dy": -1,
+        "dz": -1,
+        "block": "minecraft:gold_block"
+      },
+      {
+        "dx": 0,
+        "dy": 1,
+        "dz": 0,
+        "block": "minecraft:air",
+        "place": false
+      }
+    ]
+  },
+  "reagents": [
+    {
+      "item": "minecraft:ghast_tear",
+      "count": 1
+    },
+    {
+      "item": "minecraft:ender_eye",
+      "count": 1
+    }
+  ],
+  "rewards": [
+    {
+      "item": "minecraft:totem_of_undying",
+      "count": 1
+    },
+    {
+      "item": "minecraft:echo_shard",
+      "count": 3
+    }
+  ],
+  "suspicion_reward": 18.0,
+  "suspicion_penalty": 6.0,
+  "success_message": "The shrine accepts your offering. The air vibrates.",
+  "failure_message": "The shrine rejects the attempt; its flame dies.",
+  "journal_entry": "herobrine:echoes/lore/shrine_awoken"
+}

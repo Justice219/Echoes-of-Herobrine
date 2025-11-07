@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Treeline Watchers",
+  "description": "Leaves rustle forming silhouettes that retreat when stared at.",
+  "cooldown_ticks": 950,
+  "weight": 0.7,
+  "duration_ticks": 100,
+  "suspicion_delta": 4.0,
+  "min_suspicion": 5.5,
+  "shared_vision": false,
+  "tags": [
+    "forest",
+    "stealth"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.azalea.break"
+  ]
+}

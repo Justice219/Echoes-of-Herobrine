@@ -1,0 +1,20 @@
+{
+  "min_suspicion": 10.0,
+  "weight": 0.25,
+  "cooldown_ticks": 6800,
+  "range": 20,
+  "dimensions": ["END"],
+  "biome_tags": ["minecraft:is_end"],
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:end_stone", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:purpur_pillar"},
+      {"dx": 0, "dy": 1, "dz": 0, "block": "minecraft:purpur_pillar"},
+      {"dx": 0, "dy": 2, "dz": 0, "block": "minecraft:end_rod"},
+      {"dx": 1, "dy": 0, "dz": 0, "block": "minecraft:purpur_block"},
+      {"dx": -1, "dy": 0, "dz": 0, "block": "minecraft:purpur_block"},
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:purpur_block"},
+      {"dx": 0, "dy": 0, "dz": -1, "block": "minecraft:purpur_block"}
+    ]
+  }
+}

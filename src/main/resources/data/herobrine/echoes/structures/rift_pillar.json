@@ -1,0 +1,20 @@
+{
+  "min_suspicion": 12.0,
+  "weight": 0.2,
+  "cooldown_ticks": 7200,
+  "range": 18,
+  "dimensions": ["NETHER"],
+  "biome_tags": ["minecraft:is_nether"],
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:crying_obsidian", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:crying_obsidian", "replace_existing": true},
+      {"dx": 0, "dy": 1, "dz": 0, "block": "minecraft:crying_obsidian"},
+      {"dx": 0, "dy": 2, "dz": 0, "block": "minecraft:soul_fire"},
+      {"dx": 1, "dy": 0, "dz": 0, "block": "minecraft:obsidian"},
+      {"dx": -1, "dy": 0, "dz": 0, "block": "minecraft:obsidian"},
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:obsidian"},
+      {"dx": 0, "dy": 0, "dz": -1, "block": "minecraft:obsidian"}
+    ]
+  }
+}

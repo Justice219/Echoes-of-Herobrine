@@ -1,0 +1,21 @@
+{
+  "persona": "trickster",
+  "title": "Storage Shuffle",
+  "description": "Chests creak and emit particles as slots reorder without loss.",
+  "cooldown_ticks": 1000,
+  "weight": 0.7,
+  "duration_ticks": 100,
+  "suspicion_delta": 4.5,
+  "min_suspicion": 6.0,
+  "shared_vision": false,
+  "tags": [
+    "storage",
+    "inventory"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.chest.open"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "persona": "hunter",
+  "title": "Storm Knock",
+  "description": "Thunder knocks at base doors three times then vanishes.",
+  "cooldown_ticks": 1200,
+  "weight": 0.6,
+  "duration_ticks": 80,
+  "suspicion_delta": 6.5,
+  "min_suspicion": 9.0,
+  "shared_vision": true,
+  "tags": [
+    "storm",
+    "base"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:weather.rain.thunder"
+  ]
+}

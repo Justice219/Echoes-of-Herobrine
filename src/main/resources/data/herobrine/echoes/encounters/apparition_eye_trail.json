@@ -1,0 +1,22 @@
+{
+  "persona": "omen",
+  "title": "Eye Trail",
+  "description": "Lingering eye particles trace players moving through forests.",
+  "cooldown_ticks": 900,
+  "weight": 0.6,
+  "duration_ticks": 150,
+  "suspicion_delta": 5.5,
+  "min_suspicion": 7.0,
+  "shared_vision": true,
+  "tags": [
+    "forest",
+    "visual"
+  ],
+  "persona_tags": [
+    "OMEN",
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.azalea.step"
+  ]
+}

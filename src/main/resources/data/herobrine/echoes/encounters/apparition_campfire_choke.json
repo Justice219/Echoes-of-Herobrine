@@ -1,0 +1,21 @@
+{
+  "persona": "hunter",
+  "title": "Campfire Choke",
+  "description": "Campfires belch soul flames that briefly suffocate the air.",
+  "cooldown_ticks": 1300,
+  "weight": 0.6,
+  "duration_ticks": 140,
+  "suspicion_delta": 6.5,
+  "min_suspicion": 8.0,
+  "shared_vision": true,
+  "tags": [
+    "campfire",
+    "soul"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.campfire.crackle"
+  ]
+}

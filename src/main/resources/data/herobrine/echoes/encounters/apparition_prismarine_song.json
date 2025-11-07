@@ -1,0 +1,21 @@
+{
+  "persona": "hunter",
+  "title": "Prismarine Song",
+  "description": "Guardian chants play through conduits as water reverses briefly.",
+  "cooldown_ticks": 1600,
+  "weight": 0.4,
+  "duration_ticks": 180,
+  "suspicion_delta": 7.5,
+  "min_suspicion": 11.0,
+  "shared_vision": true,
+  "tags": [
+    "ocean",
+    "guardian"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.guardian.ambient"
+  ]
+}

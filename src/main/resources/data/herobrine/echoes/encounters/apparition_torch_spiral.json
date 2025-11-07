@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Torch Spiral",
+  "description": "Placed torches rotate orientation toward a single point momentarily.",
+  "cooldown_ticks": 900,
+  "weight": 0.8,
+  "duration_ticks": 80,
+  "suspicion_delta": 3.5,
+  "min_suspicion": 5.0,
+  "shared_vision": false,
+  "tags": [
+    "torch",
+    "environment"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.wood.step"
+  ]
+}

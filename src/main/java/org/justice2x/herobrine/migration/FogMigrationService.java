@@ -1,5 +1,6 @@
 package org.justice2x.herobrine.migration;
 
+import net.minecraft.util.Identifier;
 import org.justice2x.herobrine.Herobrine;
 import org.justice2x.herobrine.encounter.EncounterDirector;
 
@@ -30,6 +31,7 @@ public final class FogMigrationService {
             activeProfile = lastResult.profileOptional().get();
             director.applyLegacyPersonaWeights(activeProfile.personaWeights());
             Herobrine.LOGGER.info("[Echoes] Applied legacy persona weights and suspicion multiplier.");
+            Herobrine.loreRegistry().unlockGlobal(Identifier.of(Herobrine.MOD_ID, "echoes/lore/from_the_fog"));
         }
         return lastResult;
     }

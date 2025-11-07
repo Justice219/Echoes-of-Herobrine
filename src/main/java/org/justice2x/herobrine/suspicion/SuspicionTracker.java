@@ -2,7 +2,10 @@ package org.justice2x.herobrine.suspicion;
 
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
+import org.justice2x.herobrine.Herobrine;
 import net.minecraft.util.math.ChunkPos;
+
+import org.justice2x.herobrine.Herobrine;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -44,7 +47,8 @@ public final class SuspicionTracker {
 
     public double adjustPlayer(UUID playerId, double delta, long gameTime, String reason) {
         SuspicionLedger ledger = playerSuspicion.computeIfAbsent(playerId, unused -> new SuspicionLedger());
-        return ledger.adjust(delta, reason, gameTime);
+        double tunedDelta = Herobrine.playerSettings().applyIntensity(playerId, delta);
+        return ledger.adjust(tunedDelta, reason, gameTime);
     }
 
     public double setPlayer(UUID playerId, double value, long gameTime, String reason) {
@@ -58,6 +62,14 @@ public final class SuspicionTracker {
             return Optional.empty();
         }
         return Optional.of(new PlayerSuspicionDetail(playerId, ledger.value(), ledger.history()));
+    }
+
+    /**
+     * Lightweight getter used by manifestation scheduling to decide whether a player qualifies for a module.
+     */
+    public double getPlayerSuspicion(UUID playerId) {
+        SuspicionLedger ledger = playerSuspicion.get(playerId);
+        return ledger == null ? 0.0 : ledger.value();
     }
 
     public double adjustChunk(ServerWorld world, ChunkPos pos, double delta, long gameTime, String reason) {
@@ -113,6 +125,7 @@ public final class SuspicionTracker {
             double applied = next - value;
             value = next;
             recordHistory(applied, reason, gameTime);
+            Herobrine.telemetry().recordSuspicion(applied);
             lastGameTime = gameTime;
             return value;
         }
@@ -122,6 +135,7 @@ public final class SuspicionTracker {
             double delta = next - value;
             value = next;
             recordHistory(delta, reason, gameTime);
+            Herobrine.telemetry().recordSuspicion(delta);
             lastGameTime = gameTime;
             return value;
         }

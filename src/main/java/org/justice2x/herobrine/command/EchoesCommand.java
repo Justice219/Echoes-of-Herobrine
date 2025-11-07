@@ -7,29 +7,39 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandRegistryAccess;
+import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.command.argument.BlockPosArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import org.justice2x.herobrine.Herobrine;
+import org.justice2x.herobrine.audit.AuditLogService;
 import org.justice2x.herobrine.config.ConfigService;
 import org.justice2x.herobrine.encounter.EncounterContext;
 import org.justice2x.herobrine.encounter.EncounterDirector;
+import org.justice2x.herobrine.encounter.EncounterPhase;
 import org.justice2x.herobrine.encounter.EncounterPersona;
 import org.justice2x.herobrine.migration.FogMigrationService;
 import org.justice2x.herobrine.migration.MigrationResult;
+import org.justice2x.herobrine.ritual.RitualDefinition;
 import org.justice2x.herobrine.suspicion.PlayerSuspicionDetail;
 import org.justice2x.herobrine.suspicion.SuspicionEvent;
 import org.justice2x.herobrine.suspicion.SuspicionSnapshot;
+import org.justice2x.herobrine.telemetry.PerformanceTelemetry;
 import org.justice2x.herobrine.testing.TestScenarioRegistry;
+import org.justice2x.herobrine.util.BlockTemplate;
 
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -43,6 +53,7 @@ public final class EchoesCommand {
 
     private static final DateTimeFormatter AUDIT_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss")
             .withZone(ZoneId.systemDefault());
+    private static final Identifier CANONICAL_SHRINE_ID = Identifier.of(Herobrine.MOD_ID, "echoes/rituals/canonical_shrine");
 
     private EchoesCommand() {
     }
@@ -50,8 +61,9 @@ public final class EchoesCommand {
     private static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
         dispatcher.register(
                 literal("echoes")
-                        .requires(source -> source.hasPermissionLevel(2))
-                        .then(literal("status")
+                        .then(literal("settings")
+                                .executes(context -> openPlayerSettings(context.getSource())))
+                        .then(literal("status").requires(EchoesCommand::isAdmin)
                                 .executes(context -> {
                                     sendSnapshot(context.getSource());
                                     return 1;
@@ -62,7 +74,7 @@ public final class EchoesCommand {
                                             sendPlayerStatus(context.getSource(), player.getUuid());
                                             return 1;
                                         })))
-                        .then(literal("suspicion")
+                        .then(literal("suspicion").requires(EchoesCommand::isAdmin)
                                 .then(literal("add")
                                         .then(argument("player", EntityArgumentType.player())
                                                 .then(argument("amount", DoubleArgumentType.doubleArg(-50, 50))
@@ -82,7 +94,7 @@ public final class EchoesCommand {
                                                             return 1;
                                                         }))))
                         )
-                        .then(literal("trigger")
+                        .then(literal("trigger").requires(EchoesCommand::isAdmin)
                                 .then(argument("module", IdentifierArgumentType.identifier())
                                         .executes(context -> {
                                             Identifier module = IdentifierArgumentType.getIdentifier(context, "module");
@@ -94,7 +106,20 @@ public final class EchoesCommand {
                                                     ServerPlayerEntity player = EntityArgumentType.getPlayer(context, "player");
                                                     return triggerModule(context.getSource(), module, player);
                                                 }))))
-                        .then(literal("persona")
+                        .then(literal("manifest").requires(EchoesCommand::isAdmin)
+                                .then(literal("list")
+                                        .executes(context -> listManifestations(context.getSource()))
+                                )
+                                .then(literal("info")
+                                        .then(argument("module", IdentifierArgumentType.identifier())
+                                                .executes(context -> showManifestation(context.getSource(),
+                                                        IdentifierArgumentType.getIdentifier(context, "module")))
+                                        ))
+                        )
+                        .then(literal("journal").requires(EchoesCommand::isAdmin)
+                                .executes(context -> openJournal(context.getSource()))
+                        )
+                        .then(literal("persona").requires(EchoesCommand::isAdmin)
                                 .then(literal("get")
                                         .then(argument("player", EntityArgumentType.player())
                                                 .executes(context -> {
@@ -132,7 +157,7 @@ public final class EchoesCommand {
                                                             true);
                                                     return removed ? 1 : 0;
                                                 }))))
-                        .then(literal("sandbox")
+                        .then(literal("sandbox").requires(EchoesCommand::isAdmin)
                                 .then(literal("enable")
                                         .then(argument("player", EntityArgumentType.player())
                                                 .executes(context -> {
@@ -155,7 +180,7 @@ public final class EchoesCommand {
                                                             true);
                                                     return 1;
                                                 }))))
-                        .then(literal("migrate")
+                        .then(literal("migrate").requires(EchoesCommand::isAdmin)
                                 .then(literal("preview")
                                         .executes(context -> {
                                             MigrationResult result = migration().preview();
@@ -166,14 +191,35 @@ public final class EchoesCommand {
                                             MigrationResult result = migration().apply();
                                             return reportMigration(context.getSource(), result, true);
                                         })))
-                        .then(literal("feed")
+                        .then(literal("ritual").requires(EchoesCommand::isAdmin)
+                                .then(literal("spawn")
+                                        .executes(context -> spawnRitualTemplate(context.getSource(), CANONICAL_SHRINE_ID, null))
+                                        .then(argument("ritual", IdentifierArgumentType.identifier())
+                                                .executes(context -> spawnRitualTemplate(
+                                                        context.getSource(),
+                                                        IdentifierArgumentType.getIdentifier(context, "ritual"),
+                                                        null))
+                                                .then(argument("pos", BlockPosArgumentType.blockPos())
+                                                        .executes(context -> spawnRitualTemplate(
+                                                                context.getSource(),
+                                                                IdentifierArgumentType.getIdentifier(context, "ritual"),
+                                                                BlockPosArgumentType.getLoadedBlockPos(context, "pos")))))))
+                        .then(literal("shrine").requires(EchoesCommand::isAdmin)
+                                .then(literal("spawn")
+                                        .executes(context -> spawnRitualTemplate(context.getSource(), CANONICAL_SHRINE_ID, null))
+                                        .then(argument("pos", BlockPosArgumentType.blockPos())
+                                                .executes(context -> spawnRitualTemplate(
+                                                        context.getSource(),
+                                                        CANONICAL_SHRINE_ID,
+                                                        BlockPosArgumentType.getLoadedBlockPos(context, "pos"))))))
+                        .then(literal("feed").requires(EchoesCommand::isAdmin)
                                 .executes(context -> showFeed(context.getSource(), 5))
                                 .then(argument("limit", IntegerArgumentType.integer(1, 20))
                                         .executes(context -> {
                                             int limit = IntegerArgumentType.getInteger(context, "limit");
                                             return showFeed(context.getSource(), limit);
                                         })))
-                        .then(literal("config")
+                        .then(literal("config").requires(EchoesCommand::isAdmin)
                                 .then(literal("reload")
                                         .executes(context -> {
                                             reloadConfig(context.getSource());
@@ -211,16 +257,32 @@ public final class EchoesCommand {
                                 .then(literal("menu")
                                         .executes(context -> openConfigMenu(context.getSource())))
                         )
-                        .then(literal("pause")
+                        .then(literal("pause").requires(EchoesCommand::isAdmin)
                                 .executes(context -> pauseDirector(context.getSource())))
-                        .then(literal("resume")
+                        .then(literal("resume").requires(EchoesCommand::isAdmin)
                                 .executes(context -> resumeDirector(context.getSource())))
-                        .then(literal("audit")
+                        .then(literal("setstate").requires(EchoesCommand::isAdmin)
+                                .then(argument("phase", StringArgumentType.word())
+                                        .suggests((context, builder) -> CommandSource.suggestMatching(
+                                                Arrays.stream(EncounterPhase.values()).map(EncounterPhase::id),
+                                                builder))
+                                        .executes(context -> {
+                                            EncounterPhase phase = EncounterPhase.fromString(StringArgumentType.getString(context, "phase"));
+                                            if (phase == null) {
+                                                context.getSource().sendError(Text.literal("[Echoes] Unknown phase '" + StringArgumentType.getString(context, "phase") + "'."));
+                                                return 0;
+                                            }
+                                            return setDirectorState(context.getSource(), phase);
+                                        })))
+                        .then(literal("audit").requires(EchoesCommand::isAdmin)
                                 .executes(context -> showAudit(context.getSource(), 5))
                                 .then(argument("limit", IntegerArgumentType.integer(1, 20))
                                         .executes(context -> showAudit(context.getSource(), IntegerArgumentType.getInteger(context, "limit")))))
-                        .then(literal("test")
-                                .executes(context -> listScenarios(context.getSource()))
+                        .then(literal("perf").requires(EchoesCommand::isAdmin)
+                                .then(literal("dump").executes(context -> dumpPerf(context.getSource()))))
+                        .then(literal("test").requires(EchoesCommand::isAdmin)
+                                .executes(context -> openTestMenu(context.getSource()))
+                                .then(literal("gui").executes(context -> openTestMenu(context.getSource())))
                                 .then(argument("scenario", IdentifierArgumentType.identifier())
                                         .executes(context -> runScenario(context.getSource(), IdentifierArgumentType.getIdentifier(context, "scenario")))))
         );
@@ -250,6 +312,9 @@ public final class EchoesCommand {
                 .append(format(snapshot.maxChunkSuspicion()));
 
         builder.append(" | Director=").append(paused ? "paused" : "active");
+        builder.append(" | State=").append(director().phase().displayName());
+        var claimAdapters = Herobrine.claimService().activeAdapters();
+        builder.append(" | Claims=").append(claimAdapters.isEmpty() ? "none" : String.join(",", claimAdapters));
 
         if (!snapshot.hottestPlayers().isEmpty()) {
             String hotList = snapshot.hottestPlayers().stream()
@@ -292,6 +357,16 @@ public final class EchoesCommand {
         source.sendFeedback(() -> Text.literal("[Echoes] Player " + playerId + " suspicion set to " + format(result)), false);
     }
 
+    private static int openPlayerSettings(ServerCommandSource source) {
+        if (!(source.getEntity() instanceof ServerPlayerEntity player)) {
+            source.sendError(Text.translatable("command.echoes.settings.players_only"));
+            return 0;
+        }
+        Herobrine.playerSettings().sync(player, true);
+        source.sendFeedback(() -> Text.translatable("command.echoes.settings.opened"), false);
+        return 1;
+    }
+
     private static String format(double value) {
         return String.format(Locale.US, "%.2f", value);
     }
@@ -304,6 +379,10 @@ public final class EchoesCommand {
         return Herobrine.encounterDirector();
     }
 
+    private static boolean isAdmin(ServerCommandSource source) {
+        return source.hasPermissionLevel(2);
+    }
+
     private static EncounterPersona parsePersona(String value) {
         try {
             return EncounterPersona.fromString(value);
@@ -313,6 +392,10 @@ public final class EchoesCommand {
     }
 
     private static int triggerModule(ServerCommandSource source, Identifier identifier, ServerPlayerEntity player) {
+        if (director().definition(identifier).isEmpty()) {
+            source.sendError(Text.literal("[Echoes] Encounter module '" + identifier + "' not found."));
+            return 0;
+        }
         EncounterContext context = new EncounterContext(
                 source.getServer(),
                 player,
@@ -320,13 +403,96 @@ public final class EchoesCommand {
                 player != null ? director().resolvePersona(player.getUuid()) : EncounterPersona.WATCHER,
                 player != null && director().isSandbox(player.getUuid())
         );
-        boolean success = director().trigger(identifier, context);
-        if (!success) {
-            source.sendFeedback(() ->
-                            Text.literal("[Echoes] Encounter module '" + identifier + "' not found.").formatted(Formatting.RED),
-                    false);
+        return director().trigger(identifier, context) ? 1 : 0;
+    }
+
+    private static int spawnRitualTemplate(ServerCommandSource source, Identifier ritualId, BlockPos anchor) throws CommandSyntaxException {
+        RitualDefinition definition = Herobrine.ritualManager().definitions().get(ritualId);
+        if (definition == null) {
+            source.sendError(Text.literal("[Echoes] Ritual '" + ritualId + "' not found.").formatted(Formatting.RED));
             return 0;
         }
+        ServerWorld world = source.getWorld();
+        if (!definition.supportsDimension(world)) {
+            source.sendError(Text.literal("[Echoes] Ritual '" + ritualId + "' cannot spawn in this dimension.").formatted(Formatting.RED));
+            return 0;
+        }
+        BlockPos origin = anchor != null ? anchor : source.getPlayerOrThrow().getBlockPos();
+        BlockTemplate template = definition.template();
+        if (!template.canPlace(world, origin)) {
+            source.sendError(Text.literal("[Echoes] Cannot place ritual '" + ritualId + "' at " + origin + "; space is blocked or protected.").formatted(Formatting.RED));
+            return 0;
+        }
+        template.place(world, origin);
+        source.sendFeedback(() -> Text.literal("[Echoes] Spawned ritual '" + ritualId + "' at " +
+                        origin.getX() + " " + origin.getY() + " " + origin.getZ() + ".")
+                .formatted(Formatting.GOLD), true);
+        return 1;
+    }
+
+    private static int listManifestations(ServerCommandSource source) {
+        var director = director();
+        if (director.moduleIds().isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] No manifestation modules registered.").formatted(Formatting.GRAY), false);
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Registered manifestations:").formatted(Formatting.AQUA), false);
+        director.moduleIds().stream()
+                .sorted(Identifier::compareTo)
+                .forEach(id -> director.definition(id).ifPresent(definition -> {
+                    String tags = definition.tuning().tags().isEmpty()
+                            ? "-"
+                            : String.join(", ", definition.tuning().tags());
+                    Text line = Text.literal(" - " + id + " persona=" + definition.persona().name().toLowerCase(Locale.ROOT) +
+                            ", cooldown=" + definition.cooldownTicks() + "t, suspicionΔ=" + format(definition.tuning().suspicionDelta()) +
+                            ", tags=[" + tags + "]")
+                            .formatted(Formatting.DARK_GRAY);
+                    source.sendFeedback(() -> line, false);
+                }));
+        return 1;
+    }
+
+    private static int showManifestation(ServerCommandSource source, Identifier identifier) {
+        return director().definition(identifier)
+                .map(definition -> {
+                    source.sendFeedback(() -> Text.literal("[Echoes] Manifestation " + identifier).formatted(Formatting.AQUA), false);
+                    source.sendFeedback(() -> Text.literal(" persona=" + definition.persona() +
+                                    " weight=" + format(definition.weight()) +
+                                    " cooldown=" + definition.cooldownTicks() + " ticks" +
+                                    " duration=" + definition.tuning().durationTicks() + " ticks")
+                            .formatted(Formatting.DARK_GRAY), false);
+                    source.sendFeedback(() -> Text.literal(" suspicionΔ=" + format(definition.tuning().suspicionDelta()) +
+                                    " minSuspicion=" + format(definition.tuning().minSuspicion()) +
+                                    " sharedVision=" + definition.tuning().sharedVision())
+                            .formatted(Formatting.DARK_GRAY), false);
+                    source.sendFeedback(() -> Text.literal(" personaTags=" + (definition.tuning().personaTags().isEmpty()
+                                    ? "-"
+                                    : definition.tuning().personaTags()))
+                            .formatted(Formatting.DARK_GRAY), false);
+                    source.sendFeedback(() -> Text.literal(" tags=" + (definition.tuning().tags().isEmpty()
+                                    ? "-"
+                                    : String.join(", ", definition.tuning().tags())))
+                            .formatted(Formatting.DARK_GRAY), false);
+                    source.sendFeedback(() -> Text.literal(" audio=" + (definition.tuning().audioCues().isEmpty()
+                                    ? "-"
+                                    : definition.tuning().audioCues()))
+                            .formatted(Formatting.DARK_GRAY), false);
+                    source.sendFeedback(() -> Text.literal(" description: " + definition.description()).formatted(Formatting.GRAY), false);
+                    return 1;
+                })
+                .orElseGet(() -> {
+                    source.sendFeedback(() -> Text.literal("[Echoes] Manifestation '" + identifier + "' not found.").formatted(Formatting.RED), false);
+                    return 0;
+                });
+    }
+
+    private static int openJournal(ServerCommandSource source) {
+        if (!(source.getEntity() instanceof ServerPlayerEntity player)) {
+            source.sendError(Text.literal("[Echoes] Only players can open the journal."));
+            return 0;
+        }
+        Herobrine.loreRegistry().sendJournal(player);
+        source.sendFeedback(() -> Text.literal("[Echoes] Journal opened.").formatted(Formatting.AQUA), false);
         return 1;
     }
 
@@ -390,7 +556,15 @@ public final class EchoesCommand {
 
     private static void setIntensity(ServerCommandSource source, double value) {
         config().update(cfg -> cfg.setGlobalIntensity(value));
-        source.sendFeedback(() -> Text.literal("[Echoes] Global intensity set to " + format(value)).formatted(Formatting.GREEN), true);
+        double applied = config().config().globalIntensity();
+        Text notice = Text.translatable("command.echoes.config.intensity", source.getName(), format(applied))
+                .formatted(Formatting.GOLD);
+        source.sendFeedback(() -> notice, true);
+        var server = source.getServer();
+        if (server != null) {
+            server.getPlayerManager().broadcast(notice, false);
+            Herobrine.playerSettings().syncAll(server, false);
+        }
     }
 
     private static void setShrine(ServerCommandSource source, boolean enabled) {
@@ -405,38 +579,29 @@ public final class EchoesCommand {
 
     private static int openConfigMenu(ServerCommandSource source) {
         if (!(source.getEntity() instanceof ServerPlayerEntity player)) {
-            source.sendError(Text.literal("[Echoes] Only players can open the config menu."));
-            return 0;
+            var config = config().config();
+            source.sendFeedback(() -> Text.translatable("screen.echoes.config.title").formatted(Formatting.GOLD), false);
+            source.sendFeedback(() -> Text.translatable("screen.echoes.config.intensity_line", format(config.globalIntensity()))
+                    .formatted(Formatting.AQUA), false);
+            Text shrineState = config.shrineEnabled() ? Text.translatable("options.on") : Text.translatable("options.off");
+            source.sendFeedback(() -> Text.translatable("screen.echoes.config.shrine", shrineState)
+                    .formatted(config.shrineEnabled() ? Formatting.GREEN : Formatting.RED), false);
+            source.sendFeedback(() -> Text.translatable("screen.echoes.config.webhooks", config.webhookEndpoints().size())
+                    .formatted(Formatting.DARK_AQUA), false);
+            source.sendFeedback(() -> Text.literal("[Echoes] Run this command in-game to open the interactive menu.").formatted(Formatting.GRAY), false);
+            return 1;
         }
-        var config = config().config();
-        source.sendFeedback(() -> Text.literal("=== Echoes Config ===").formatted(Formatting.GOLD), false);
+        Herobrine.sendConfigMenu(player, true);
+        source.sendFeedback(() -> Text.translatable("command.echoes.config.opened"), false);
+        return 1;
+    }
 
-        double currentIntensity = config.globalIntensity();
-        double min = 0.1;
-        double max = 2.5;
-        double step = 0.1;
-        double decrease = Math.max(min, Math.round((currentIntensity - step) * 100.0) / 100.0);
-        double increase = Math.min(max, Math.round((currentIntensity + step) * 100.0) / 100.0);
-
-        source.sendFeedback(() -> Text.literal("Intensity: " + format(currentIntensity) +
-                " (use /echoes config intensity <value>, step ±0.1)").formatted(Formatting.AQUA), false);
-
-        source.sendFeedback(() -> Text.literal("Shrine rituals: " + (config.shrineEnabled() ? "ENABLED" : "DISABLED") +
-                " (toggle with /echoes config shrine enable|disable)").formatted(config.shrineEnabled() ? Formatting.GREEN : Formatting.RED), false);
-
-        source.sendFeedback(() -> Text.literal("Modules:").formatted(Formatting.AQUA), false);
-        Herobrine.encounterDirector().moduleIds().stream()
-                .sorted(Identifier::compareTo)
-                .forEach(id -> {
-                    boolean enabled = config().isModuleEnabled(id.toString());
-                    Text line = Text.literal(" - " + id + ": " + (enabled ? "ENABLED" : "DISABLED") +
-                            " (/echoes config module " + id + " " + (enabled ? "disable" : "enable") + ")")
-                            .formatted(enabled ? Formatting.GREEN : Formatting.RED);
-                    source.sendFeedback(() -> line, false);
-                });
-
-        source.sendFeedback(() -> Text.literal("Use the listed commands to adjust values; changes persist immediately.")
-                .formatted(Formatting.DARK_GRAY), false);
+    private static int openTestMenu(ServerCommandSource source) {
+        if (!(source.getEntity() instanceof ServerPlayerEntity player)) {
+            return listScenarios(source);
+        }
+        Herobrine.sendTestMenu(player, true);
+        source.sendFeedback(() -> Text.translatable("screen.echoes.test.opened"), false);
         return 1;
     }
 
@@ -460,8 +625,21 @@ public final class EchoesCommand {
         return 1;
     }
 
+    private static int setDirectorState(ServerCommandSource source, EncounterPhase phase) {
+        boolean changed = director().setPhase(phase, source.getName());
+        if (!changed) {
+            source.sendFeedback(() -> Text.literal("[Echoes] Director already in " + phase.displayName() + " phase.")
+                    .formatted(Formatting.YELLOW), false);
+            return 0;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Director state set to " + phase.displayName() + ".")
+                .formatted(Formatting.GOLD), true);
+        return 1;
+    }
+
     private static int showAudit(ServerCommandSource source, int limit) {
-        var events = director().recentAuditLog(limit);
+        AuditLogService service = Herobrine.auditLog();
+        var events = service.recent(limit);
         if (events.isEmpty()) {
             source.sendFeedback(() -> Text.literal("[Echoes] No audit entries recorded yet.").formatted(Formatting.GRAY), false);
             return 0;
@@ -473,6 +651,46 @@ public final class EchoesCommand {
                     .formatted(Formatting.DARK_GRAY);
             source.sendFeedback(() -> line, false);
         });
+        return 1;
+    }
+
+    private static int dumpPerf(ServerCommandSource source) {
+        PerformanceTelemetry.PerfSnapshot snapshot = Herobrine.telemetry().snapshot();
+        Text encounters = Text.literal("[Echoes Perf] Encounters=" + snapshot.encounterCount() +
+                        " success=" + format(snapshot.encounterSuccessRate()) + "%" +
+                        " avg=" + format(snapshot.avgEncounterMicros()) + "µs" +
+                        " max=" + format(snapshot.maxEncounterMicros()) + "µs")
+                .formatted(Formatting.AQUA);
+        source.sendFeedback(() -> encounters, false);
+
+        Text suspicion = Text.literal("[Echoes Perf] Suspicion events=" + snapshot.suspicionEvents() +
+                        " rate=" + format(snapshot.suspicionPerMinute()) + "/min" +
+                        " avgΔ=" + format(snapshot.averageSuspicionDelta()))
+                .formatted(Formatting.GRAY);
+        source.sendFeedback(() -> suspicion, false);
+
+        if (snapshot.claimBlocks().isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes Perf] Claim blocks=none").formatted(Formatting.DARK_GRAY), false);
+        } else {
+            String blockSummary = snapshot.claimBlocks().entrySet().stream()
+                    .map(entry -> entry.getKey() + "=" + entry.getValue())
+                    .collect(Collectors.joining(", "));
+            source.sendFeedback(() -> Text.literal("[Echoes Perf] Claim blocks: " + blockSummary).formatted(Formatting.YELLOW), false);
+        }
+
+        if (snapshot.heavyModules().isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes Perf] No module timing samples yet.").formatted(Formatting.DARK_GRAY), false);
+        } else {
+            source.sendFeedback(() -> Text.literal("[Echoes Perf] Hot modules:").formatted(Formatting.GOLD), false);
+            snapshot.heavyModules().forEach(sample -> {
+                Text line = Text.literal(" - " + sample.moduleId() +
+                                " runs=" + sample.executions() +
+                                " avg=" + format(sample.avgMicros()) + "µs" +
+                                " max=" + format(sample.maxMicros()) + "µs")
+                        .formatted(Formatting.GOLD);
+                source.sendFeedback(() -> line, false);
+            });
+        }
         return 1;
     }
 

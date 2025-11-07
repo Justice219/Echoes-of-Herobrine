@@ -1,7 +1,21 @@
 {
   "persona": "watcher",
   "title": "Watcher Ping",
-  "description": "Debug manifestation that confirms the encounter pipeline is wired.",
-  "cooldown_ticks": 600,
-  "weight": 1.0
+  "description": "Subtle whispers sweep across chunks to test the scheduler wiring.",
+  "cooldown_ticks": 400,
+  "weight": 1.0,
+  "duration_ticks": 120,
+  "suspicion_delta": 2.0,
+  "min_suspicion": 0.0,
+  "shared_vision": true,
+  "tags": [
+    "apparition",
+    "heartbeat"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.amethyst_block.hit"
+  ]
 }

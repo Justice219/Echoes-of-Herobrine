@@ -1,0 +1,21 @@
+{
+  "persona": "watcher",
+  "title": "Journal Glyph",
+  "description": "Bookshelves eject ghostly pages that unlock lore entries.",
+  "cooldown_ticks": 1000,
+  "weight": 0.7,
+  "duration_ticks": 120,
+  "suspicion_delta": 5.0,
+  "min_suspicion": 6.0,
+  "shared_vision": true,
+  "tags": [
+    "lore",
+    "journal"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:item.book.page_turn"
+  ]
+}

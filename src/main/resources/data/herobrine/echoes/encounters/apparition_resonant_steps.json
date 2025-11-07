@@ -1,0 +1,21 @@
+{
+  "persona": "trickster",
+  "title": "Resonant Footsteps",
+  "description": "Footsteps mirror the player a beat late, circling them in sync.",
+  "cooldown_ticks": 700,
+  "weight": 1.2,
+  "duration_ticks": 100,
+  "suspicion_delta": 3.0,
+  "min_suspicion": 6.0,
+  "shared_vision": false,
+  "tags": [
+    "apparition",
+    "footsteps"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.enderman.stare"
+  ]
+}

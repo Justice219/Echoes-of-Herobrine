@@ -27,6 +27,7 @@ public final class EchoesConfig {
     private double globalIntensity = 1.0;
     private boolean shrineEnabled = true;
     private final Map<String, Boolean> moduleToggles = new java.util.HashMap<>();
+    private final java.util.List<String> webhookEndpoints = new java.util.ArrayList<>();
 
     public double globalIntensity() {
         return globalIntensity;
@@ -50,6 +51,10 @@ public final class EchoesConfig {
 
     public boolean isModuleEnabled(String id) {
         return moduleToggles.getOrDefault(id, true);
+    }
+
+    public java.util.List<String> webhookEndpoints() {
+        return webhookEndpoints;
     }
 
     private static Path configPath() {

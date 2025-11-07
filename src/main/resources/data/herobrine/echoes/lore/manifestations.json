@@ -1,0 +1,6 @@
+{
+  "title": "Manifestation Catalog",
+  "body": "Manifestation modules are written as datapacks under data/echoes/encounters. Weight, duration, and persona tags can be tuned live so storytellers keep players guessing.",
+  "source": "Scheduler Notes",
+  "auto_unlock": true
+}

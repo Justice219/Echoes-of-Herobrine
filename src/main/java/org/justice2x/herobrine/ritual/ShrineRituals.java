@@ -6,23 +6,25 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
-import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.Identifier;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.world.World;
 import org.justice2x.herobrine.Herobrine;
 import org.justice2x.herobrine.config.ConfigService;
-import org.justice2x.herobrine.encounter.EncounterContext;
-import org.justice2x.herobrine.encounter.EncounterDirector;
 
 /**
  * Handles classic shrine-based summoning (netherrack over gold blocks).
  */
 public final class ShrineRituals {
 
-    private static final Identifier SHRINE_MODULE = Identifier.of(Herobrine.MOD_ID, "shrine_manifest");
+    private static final double SHOUT_RADIUS_SQUARED = 96 * 96;
 
     private ShrineRituals() {
     }
@@ -36,79 +38,52 @@ public final class ShrineRituals {
             if (!config.shrineEnabled()) {
                 return ActionResult.PASS;
             }
-            if (!player.getStackInHand(hand).isOf(Items.FLINT_AND_STEEL)) {
+            if (!Herobrine.ritualManager().isActivationItem(player.getStackInHand(hand))) {
                 return ActionResult.PASS;
             }
 
             BlockPos pos = hitResult.getBlockPos();
-            BlockState state = world.getBlockState(pos);
-            if (!state.isOf(Blocks.NETHERRACK)) {
-                return ActionResult.PASS;
-            }
-
             net.minecraft.server.world.ServerWorld serverWorld = (net.minecraft.server.world.ServerWorld) world;
-            if (!isShrineStructure(serverWorld, pos)) {
-                return ActionResult.PASS;
+            ActionResult result = Herobrine.ritualManager().attempt(serverPlayer, hand, pos);
+            if (result == ActionResult.SUCCESS) {
+                ignite(serverWorld, pos, serverPlayer);
             }
-
-            ignite(serverWorld, pos);
-            summonHerobrine(serverPlayer, serverWorld, pos);
-            return ActionResult.SUCCESS;
+            return result;
         });
     }
 
-    private static boolean isShrineStructure(World world, BlockPos netherrack) {
-        BlockPos base = netherrack.down();
-        BlockState baseState = world.getBlockState(base);
-        if (!baseState.isOf(Blocks.GOLD_BLOCK)) {
-            return false;
-        }
-        BlockPos[] ring = new BlockPos[]{
-                base.north(),
-                base.south(),
-                base.east(),
-                base.west()
-        };
-        for (BlockPos blockPos : ring) {
-            if (!world.getBlockState(blockPos).isOf(Blocks.GOLD_BLOCK)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static void ignite(net.minecraft.server.world.ServerWorld world, BlockPos netherrack) {
+    private static void ignite(ServerWorld world, BlockPos netherrack, ServerPlayerEntity activator) {
         BlockPos firePos = netherrack.up();
         BlockState fire = Blocks.FIRE.getDefaultState();
-        if (world.getBlockState(firePos).isAir()) {
-            world.setBlockState(firePos, fire, Block.NOTIFY_ALL);
+        if (Herobrine.claimService().isProtected(world, firePos, activator.getUuid())) {
+            Herobrine.telemetry().recordClaimBlock("shrine");
+            return;
         }
-        LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
+        ensureFireLit(world, firePos, fire);
+        spawnLightning(world, firePos);
+        ensureFireLit(world, firePos, fire);
+        shoutLightning(world, netherrack);
+    }
+
+    private static void ensureFireLit(ServerWorld world, BlockPos firePos, BlockState fire) {
+        world.setBlockState(firePos, fire, Block.NOTIFY_ALL);
+        world.scheduleBlockTick(firePos, fire.getBlock(), 1);
+    }
+
+    private static void spawnLightning(ServerWorld world, BlockPos firePos) {
+        LightningEntity lightning = EntityType.LIGHTNING_BOLT.create(world, SpawnReason.TRIGGERED);
+        if (lightning == null) {
+            return;
+        }
         lightning.refreshPositionAfterTeleport(firePos.getX() + 0.5, firePos.getY(), firePos.getZ() + 0.5);
-        lightning.setCosmetic(true);
         world.spawnEntity(lightning);
     }
 
-    private static void summonHerobrine(ServerPlayerEntity player, net.minecraft.server.world.ServerWorld world, BlockPos altarPos) {
-        EncounterDirector director = Herobrine.encounterDirector();
-        var server = world.getServer();
-        var source = player.getCommandSource();
-        var context = new EncounterContext(
-                server,
-                player,
-                source,
-                director.resolvePersona(player.getUuid()),
-                director.isSandbox(player.getUuid())
+    private static void shoutLightning(ServerWorld world, BlockPos netherrack) {
+        Vec3d center = Vec3d.ofCenter(netherrack);
+        MutableText message = Text.literal("[Echoes] Lightning slams into the shrine!").formatted(Formatting.LIGHT_PURPLE);
+        world.getPlayers(player -> player.squaredDistanceTo(center) <= SHOUT_RADIUS_SQUARED).forEach(player ->
+                player.sendMessage(message.copy(), false)
         );
-        boolean triggered = director.trigger(SHRINE_MODULE, context);
-        long time = world.getTime();
-        Herobrine.suspicionTracker().adjustPlayer(player.getUuid(), 20, time, "shrine_summon");
-
-        if (!triggered) {
-            player.sendMessage(
-                    net.minecraft.text.Text.literal("[Echoes] The shrine hums, but nothing answers...").formatted(net.minecraft.util.Formatting.GRAY),
-                    false
-            );
-        }
     }
 }

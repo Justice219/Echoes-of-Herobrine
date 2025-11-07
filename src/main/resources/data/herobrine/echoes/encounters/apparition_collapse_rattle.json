@@ -1,0 +1,22 @@
+{
+  "persona": "omen",
+  "title": "Collapse Rattle",
+  "description": "Mineshafts above emit debris rattles forcing teams to evac.",
+  "cooldown_ticks": 1500,
+  "weight": 0.5,
+  "duration_ticks": 150,
+  "suspicion_delta": 8.5,
+  "min_suspicion": 13.0,
+  "shared_vision": true,
+  "tags": [
+    "mineshaft",
+    "danger"
+  ],
+  "persona_tags": [
+    "OMEN",
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.deepslate.break"
+  ]
+}

@@ -1,7 +1,23 @@
 {
   "persona": "hunter",
   "title": "Shrine Summoning",
-  "description": "A player completed the golden shrine and lit the sacred flame, inviting Herobrine to manifest.",
+  "description": "Lighting the golden shrine invites a directed manifestation tied to rituals.",
   "cooldown_ticks": 2400,
-  "weight": 0.0
+  "weight": 0.0,
+  "duration_ticks": 200,
+  "suspicion_delta": 15.0,
+  "min_suspicion": 10.0,
+  "shared_vision": true,
+  "tags": [
+    "apparition",
+    "ritual",
+    "shrine"
+  ],
+  "persona_tags": [
+    "HUNTER",
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:entity.lightning_bolt.thunder"
+  ]
 }

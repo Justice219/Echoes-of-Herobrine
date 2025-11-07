@@ -1,0 +1,22 @@
+{
+  "persona": "watcher",
+  "title": "Candle Flicker",
+  "description": "Nearby candles gutter out while ash sigils appear for a blink.",
+  "cooldown_ticks": 800,
+  "weight": 0.9,
+  "duration_ticks": 140,
+  "suspicion_delta": 4.0,
+  "min_suspicion": 5.0,
+  "shared_vision": false,
+  "tags": [
+    "apparition",
+    "light"
+  ],
+  "persona_tags": [
+    "WATCHER",
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.candle.extinguish"
+  ]
+}

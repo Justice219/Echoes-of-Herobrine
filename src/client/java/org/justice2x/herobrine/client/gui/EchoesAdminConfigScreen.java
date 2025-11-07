@@ -1,0 +1,199 @@
+package org.justice2x.herobrine.client.gui;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.CyclingButtonWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.client.gui.widget.TextWidget;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import org.justice2x.herobrine.client.ConfigMenuClientState;
+import org.justice2x.herobrine.net.ConfigMenuSyncPayload;
+import org.justice2x.herobrine.net.ConfigUpdatePayload;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Operator-only screen for adjusting server-wide Echoes settings.
+ */
+public class EchoesAdminConfigScreen extends Screen {
+
+    private static final int MODULES_PER_PAGE = 8;
+
+    private final Screen parent;
+    private ConfigMenuSyncPayload data;
+    private double pendingIntensity;
+    private int page = 0;
+    private final List<ButtonWidget> moduleButtons = new ArrayList<>();
+    private ButtonWidget applyIntensity;
+    private IntensitySlider slider;
+    private CyclingButtonWidget<Boolean> shrineToggle;
+    private ButtonWidget nextButton;
+    private ButtonWidget prevButton;
+
+    public EchoesAdminConfigScreen(Screen parent, ConfigMenuSyncPayload payload) {
+        super(Text.translatable("screen.echoes.admin_config.title"));
+        this.parent = parent;
+        this.data = payload;
+        this.pendingIntensity = payload.globalIntensity();
+    }
+
+    public void refresh(ConfigMenuSyncPayload payload) {
+        this.data = payload;
+        this.pendingIntensity = payload.globalIntensity();
+        this.page = Math.min(page, Math.max(0, (payload.modules().size() - 1) / MODULES_PER_PAGE));
+        init();
+    }
+
+    @Override
+    protected void init() {
+        clearChildren();
+        moduleButtons.clear();
+        int centerX = this.width / 2;
+        int startY = this.height / 6;
+
+        addDrawableChild(new TextWidget(centerX - 150, startY - 30, 300, 20,
+                Text.translatable("screen.echoes.admin_config.subtitle").formatted(Formatting.GRAY), this.textRenderer));
+
+        slider = new IntensitySlider(centerX - 150, startY, 260, 20, pendingIntensity);
+        addDrawableChild(slider);
+
+        applyIntensity = ButtonWidget.builder(Text.translatable("screen.echoes.admin_config.apply_intensity"), button -> {
+                    ConfigMenuClientState.send(ConfigUpdatePayload.intensity(pendingIntensity));
+                    button.active = false;
+                })
+                .dimensions(centerX + 120, startY, 60, 20)
+                .build();
+        applyIntensity.active = false;
+        addDrawableChild(applyIntensity);
+
+        shrineToggle = CyclingButtonWidget.<Boolean>builder(value -> value
+                        ? Text.translatable("options.on")
+                        : Text.translatable("options.off"))
+                .values(Boolean.FALSE, Boolean.TRUE)
+                .initially(data.shrineEnabled())
+                .build(centerX - 150, startY + 30, 330, 20, Text.translatable("screen.echoes.admin_config.shrine"),
+                        (button, value) -> ConfigMenuClientState.send(ConfigUpdatePayload.shrine(value)));
+        addDrawableChild(shrineToggle);
+
+        int modulesStartY = startY + 70;
+        addDrawableChild(new TextWidget(centerX - 150, modulesStartY - 20, 330, 20,
+                Text.translatable("screen.echoes.admin_config.modules", data.modules().size()).formatted(Formatting.AQUA), this.textRenderer));
+
+        int from = page * MODULES_PER_PAGE;
+        int to = Math.min(data.modules().size(), from + MODULES_PER_PAGE);
+        int visible = Math.max(1, to - from);
+        for (int i = from; i < to; i++) {
+            ConfigMenuSyncPayload.ModuleEntry entry = data.modules().get(i);
+            int rowY = modulesStartY + (i - from) * 24;
+
+            Text labelText = moduleLabel(entry);
+            addDrawableChild(new TextWidget(centerX - 150, rowY + 6, 220, 10, labelText, textRenderer));
+
+            ButtonWidget toggle = ButtonWidget.builder(statusText(entry.enabled()), value -> {
+                        boolean next = !entry.enabled();
+                        ConfigMenuClientState.send(ConfigUpdatePayload.module(entry.id(), next));
+                    })
+                    .dimensions(centerX + 80, rowY, 100, 20)
+                    .build();
+            moduleButtons.add(toggle);
+            addDrawableChild(toggle);
+        }
+
+        int navY = modulesStartY + visible * 24 + 4;
+        prevButton = ButtonWidget.builder(Text.literal("<"), button -> {
+                    if (page > 0) {
+                        page--;
+                        init();
+                    }
+                })
+                .dimensions(centerX - 150, navY, 40, 20)
+                .build();
+        nextButton = ButtonWidget.builder(Text.literal(">"), button -> {
+                    if ((page + 1) * MODULES_PER_PAGE < data.modules().size()) {
+                        page++;
+                        init();
+                    }
+                })
+                .dimensions(centerX + 110, navY, 40, 20)
+                .build();
+        addDrawableChild(prevButton);
+        addDrawableChild(nextButton);
+
+        int buttonsY = navY + 26;
+        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"), button -> close())
+                .dimensions(centerX - 150, buttonsY, 140, 20)
+                .build());
+        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.cancel"), button -> close())
+                .dimensions(centerX + 10, buttonsY, 140, 20)
+                .build());
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        context.drawCenteredTextWithShadow(textRenderer, this.title, this.width / 2, 15, 0xFFFFFF);
+        drawCenteredText(context, Text.translatable("screen.echoes.admin_config.page", page + 1,
+                Math.max(1, (int) Math.ceil(data.modules().size() / (double) MODULES_PER_PAGE))), modulesStartY() + MODULES_PER_PAGE * 24 + 8);
+    }
+
+    private void drawCenteredText(DrawContext context, Text text, int y) {
+        int x = this.width / 2 - textRenderer.getWidth(text) / 2;
+        context.drawText(textRenderer, text, x, y, 0xA0A0A0, false);
+    }
+
+    private int modulesStartY() {
+        return this.height / 6 + 70;
+    }
+
+    @Override
+    public void close() {
+        MinecraftClient.getInstance().setScreen(parent);
+    }
+
+    private Text moduleLabel(ConfigMenuSyncPayload.ModuleEntry entry) {
+        String shortId = entry.id().substring(entry.id().lastIndexOf('/') + 1);
+        net.minecraft.text.MutableText label = Text.literal(entry.displayName())
+                .append(Text.literal(" [" + shortId + "]").formatted(Formatting.DARK_GRAY));
+        return label.formatted(entry.enabled() ? Formatting.GREEN : Formatting.RED);
+    }
+
+    private Text statusText(boolean enabled) {
+        return enabled ? Text.translatable("options.on") : Text.translatable("options.off");
+    }
+
+    private class IntensitySlider extends SliderWidget {
+
+        protected IntensitySlider(int x, int y, int width, int height, double current) {
+            super(x, y, width, height, Text.empty(), normalizeValue(current));
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Text.translatable("screen.echoes.admin_config.intensity", String.format(java.util.Locale.US, "%.2f", value())));
+        }
+
+        @Override
+        protected void applyValue() {
+            pendingIntensity = value();
+            applyIntensity.active = true;
+        }
+
+        private double value() {
+            double min = org.justice2x.herobrine.player.PlayerSettingsService.MIN_INTENSITY;
+            double max = org.justice2x.herobrine.player.PlayerSettingsService.MAX_INTENSITY;
+            return min + this.value * (max - min);
+        }
+
+        private static double normalizeValue(double current) {
+            double min = org.justice2x.herobrine.player.PlayerSettingsService.MIN_INTENSITY;
+            double max = org.justice2x.herobrine.player.PlayerSettingsService.MAX_INTENSITY;
+            double clamped = Math.max(min, Math.min(max, current));
+            return (clamped - min) / (max - min);
+        }
+    }
+}

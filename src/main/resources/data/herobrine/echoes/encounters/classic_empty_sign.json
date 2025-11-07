@@ -1,0 +1,19 @@
+{
+  "persona": "watcher",
+  "title": "Silent Marker",
+  "description": "An empty sign appears, mocking players with its void of intent.",
+  "cooldown_ticks": 1400,
+  "weight": 0.5,
+  "duration_ticks": 40,
+  "suspicion_delta": 5.5,
+  "min_suspicion": 6.0,
+  "shared_vision": false,
+  "tags": [
+    "classic",
+    "omen_sign",
+    "sign_blank"
+  ],
+  "audio_cues": [
+    "minecraft:block.wood.place"
+  ]
+}
