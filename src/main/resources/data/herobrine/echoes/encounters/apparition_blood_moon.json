@@ -1,0 +1,26 @@
+{
+  "persona": "omen",
+  "title": "Blood Moon Broadcast",
+  "description": "Sky tints crimson, portals hiss, and Herobrine’s ARG chant bleeds through storms.",
+  "cooldown_ticks": 2100,
+  "weight": 0.28,
+  "duration_ticks": 220,
+  "suspicion_delta": 7.8,
+  "min_suspicion": 11.5,
+  "shared_vision": true,
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "storm",
+    "ritual",
+    "particles"
+  ],
+  "persona_tags": [
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:entity.lightning_bolt.thunder"
+  ]
+}

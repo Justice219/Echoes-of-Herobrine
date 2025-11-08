@@ -85,14 +85,17 @@ public final class RitualManager {
         damageActivationItem(player, hand);
         applySuspicion(player, definition.suspicionReward(), time, "ritual:success:" + definition.id());
         dropRewards(player, world, anchor, definition);
+        Herobrine.markSummoned(world);
         EchoesEvents.SHRINE_TRIGGERED.invoker().onShrine(
                 new EchoesEvents.ShrineSignal(definition.id(), player, world, anchor)
         );
         if (definition.journalEntry() != null) {
-            Herobrine.loreRegistry().unlock(player, definition.journalEntry());
+            Herobrine.loreRegistry().unlock(player, definition.journalEntry(), false);
         }
         triggerModule(definition, player, commandSource.getServer(), commandSource);
-        player.sendMessage(Text.literal(definition.successMessage()).formatted(Formatting.GOLD), false);
+        if (definition.announceSuccess()) {
+            player.sendMessage(Text.literal(definition.successMessage()).formatted(Formatting.GOLD), false);
+        }
         return ActionResult.SUCCESS;
     }
 
@@ -147,12 +150,15 @@ public final class RitualManager {
 
     private static void triggerModule(RitualDefinition definition, ServerPlayerEntity player, MinecraftServer server, ServerCommandSource source) {
         var director = Herobrine.encounterDirector();
+        boolean sandbox = director.isSandbox(player.getUuid());
+        boolean silent = !definition.broadcastTrigger();
         EncounterContext context = new EncounterContext(
                 server,
                 player,
                 source,
                 director.resolvePersona(player.getUuid()),
-                director.isSandbox(player.getUuid())
+                sandbox,
+                silent
         );
         director.trigger(definition.moduleId(), context);
     }

@@ -15,6 +15,7 @@ import org.justice2x.herobrine.net.ConfigUpdatePayload;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Operator-only screen for adjusting server-wide Echoes settings.
@@ -22,14 +23,21 @@ import java.util.List;
 public class EchoesAdminConfigScreen extends Screen {
 
     private static final int MODULES_PER_PAGE = 8;
+    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_MUTED = 0xFFA0A0A0;
+    private static final double TIMELINE_MIN_DAYS = 4.0;
+    private static final double TIMELINE_MAX_DAYS = 28.0;
 
     private final Screen parent;
     private ConfigMenuSyncPayload data;
     private double pendingIntensity;
+    private double pendingTimelineDays;
     private int page = 0;
     private final List<ButtonWidget> moduleButtons = new ArrayList<>();
     private ButtonWidget applyIntensity;
+    private ButtonWidget applyTimeline;
     private IntensitySlider slider;
+    private TimelineSlider timelineSlider;
     private CyclingButtonWidget<Boolean> shrineToggle;
     private ButtonWidget nextButton;
     private ButtonWidget prevButton;
@@ -39,11 +47,13 @@ public class EchoesAdminConfigScreen extends Screen {
         this.parent = parent;
         this.data = payload;
         this.pendingIntensity = payload.globalIntensity();
+        this.pendingTimelineDays = clampTimeline(payload.corruptionTimelineDays());
     }
 
     public void refresh(ConfigMenuSyncPayload payload) {
         this.data = payload;
         this.pendingIntensity = payload.globalIntensity();
+        this.pendingTimelineDays = clampTimeline(payload.corruptionTimelineDays());
         this.page = Math.min(page, Math.max(0, (payload.modules().size() - 1) / MODULES_PER_PAGE));
         init();
     }
@@ -75,16 +85,25 @@ public class EchoesAdminConfigScreen extends Screen {
         applyIntensity.active = false;
         addDrawableChild(applyIntensity);
 
-        shrineToggle = CyclingButtonWidget.<Boolean>builder(value -> value
-                        ? Text.translatable("options.on")
-                        : Text.translatable("options.off"))
-                .values(Boolean.FALSE, Boolean.TRUE)
-                .initially(data.shrineEnabled())
-                .build(panelLeft, startY + 30, panelWidth, 20, Text.translatable("screen.echoes.admin_config.shrine"),
-                        (button, value) -> ConfigMenuClientState.send(ConfigUpdatePayload.shrine(value)));
-        addDrawableChild(shrineToggle);
+        int timelineY = startY + 28;
+        timelineSlider = new TimelineSlider(panelLeft, timelineY, sliderWidth, 20, pendingTimelineDays);
+        addDrawableChild(timelineSlider);
 
-        int modulesStartY = startY + 70;
+        applyTimeline = ButtonWidget.builder(Text.translatable("screen.echoes.admin_config.apply_timeline"), button -> {
+                    ConfigMenuClientState.send(ConfigUpdatePayload.timeline(pendingTimelineDays));
+                    button.active = false;
+                })
+                .dimensions(panelRight - 70, timelineY, 70, 20)
+                .build();
+        applyTimeline.active = false;
+        addDrawableChild(applyTimeline);
+
+        int toggleY = timelineY + 34;
+        shrineToggle = addToggle(panelLeft, panelWidth, toggleY, Text.translatable("screen.echoes.admin_config.shrine"),
+                data.shrineEnabled(), (value) -> ConfigMenuClientState.send(ConfigUpdatePayload.shrine(value)));
+        toggleY += 24;
+
+        int modulesStartY = toggleY + 30;
         addDrawableChild(new TextWidget(panelLeft, modulesStartY - 20, panelWidth, 20,
                 Text.translatable("screen.echoes.admin_config.modules", data.modules().size()).formatted(Formatting.AQUA), this.textRenderer));
 
@@ -140,14 +159,14 @@ public class EchoesAdminConfigScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, this.title, this.width / 2, 15, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, this.title, this.width / 2, 15, COLOR_WHITE);
         drawCenteredText(context, Text.translatable("screen.echoes.admin_config.page", page + 1,
                 Math.max(1, (int) Math.ceil(data.modules().size() / (double) MODULES_PER_PAGE))), modulesStartY() + MODULES_PER_PAGE * 24 + 8);
     }
 
     private void drawCenteredText(DrawContext context, Text text, int y) {
         int x = this.width / 2 - textRenderer.getWidth(text) / 2;
-        context.drawText(textRenderer, text, x, y, 0xA0A0A0, false);
+        context.drawText(textRenderer, text, x, y, COLOR_MUTED, false);
     }
 
     private int modulesStartY() {
@@ -168,6 +187,18 @@ public class EchoesAdminConfigScreen extends Screen {
 
     private Text statusText(boolean enabled) {
         return enabled ? Text.translatable("options.on") : Text.translatable("options.off");
+    }
+
+    private CyclingButtonWidget<Boolean> addToggle(int x, int width, int y, Text label, boolean current, java.util.function.Consumer<Boolean> onChange) {
+        CyclingButtonWidget<Boolean> toggle = CyclingButtonWidget.<Boolean>builder(value -> value
+                        ? Text.translatable("options.on")
+                        : Text.translatable("options.off"))
+                .values(Boolean.FALSE, Boolean.TRUE)
+                .initially(current)
+                .build(x, y, width, 20, label,
+                        (button, value) -> onChange.accept(value));
+        addDrawableChild(toggle);
+        return toggle;
     }
 
     private class IntensitySlider extends SliderWidget {
@@ -200,5 +231,42 @@ public class EchoesAdminConfigScreen extends Screen {
             double clamped = Math.max(min, Math.min(max, current));
             return (clamped - min) / (max - min);
         }
+    }
+
+    private class TimelineSlider extends SliderWidget {
+
+        protected TimelineSlider(int x, int y, int width, int height, double days) {
+            super(x, y, width, height, Text.empty(), normalizeTimeline(days));
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            double days = denormalizeTimeline(value);
+            double speed = 14.0 / days;
+            setMessage(Text.translatable("screen.echoes.admin_config.timeline",
+                    String.format(java.util.Locale.US, "%.1f", days),
+                    String.format(java.util.Locale.US, "%.2f", speed)));
+        }
+
+        @Override
+        protected void applyValue() {
+            pendingTimelineDays = denormalizeTimeline(value);
+            applyTimeline.active = true;
+        }
+    }
+
+    private static double normalizeTimeline(double days) {
+        double clamped = clampTimeline(days);
+        return (clamped - TIMELINE_MIN_DAYS) / (TIMELINE_MAX_DAYS - TIMELINE_MIN_DAYS);
+    }
+
+    private static double denormalizeTimeline(double value) {
+        double clamped = Math.max(0.0, Math.min(1.0, value));
+        return TIMELINE_MIN_DAYS + clamped * (TIMELINE_MAX_DAYS - TIMELINE_MIN_DAYS);
+    }
+
+    private static double clampTimeline(double days) {
+        return Math.max(TIMELINE_MIN_DAYS, Math.min(TIMELINE_MAX_DAYS, days));
     }
 }

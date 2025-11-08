@@ -1,0 +1,26 @@
+{
+  "persona": "omen",
+  "title": "Chunk Glitch Echo",
+  "description": "Chunks shear away like the old ARG screenshots, revealing void hands reaching upward.",
+  "cooldown_ticks": 2000,
+  "weight": 0.3,
+  "duration_ticks": 200,
+  "suspicion_delta": 7.4,
+  "min_suspicion": 12.0,
+  "shared_vision": true,
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "glitch",
+    "void",
+    "danger"
+  ],
+  "persona_tags": [
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:block.portal.travel"
+  ]
+}

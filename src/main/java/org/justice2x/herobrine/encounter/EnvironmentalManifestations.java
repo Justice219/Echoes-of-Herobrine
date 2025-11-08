@@ -6,6 +6,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.CampfireBlock;
 import net.minecraft.block.SignBlock;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.block.entity.SignText;
 import net.minecraft.entity.AreaEffectCloudEntity;
@@ -14,7 +15,9 @@ import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -26,6 +29,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Heightmap;
@@ -100,6 +104,7 @@ final class EnvironmentalManifestations {
             }
             case "campfire" -> disturbCampfire(world, anchor, actor);
             case "cauldron" -> taintCauldron(world, anchor, actor);
+            case "chest_mischief" -> chestMischief(world, anchor, actor);
             case "chill" -> {
                 spawnParticles(world, ParticleTypes.SNOWFLAKE, anchor, 18, 0.25);
                 applyEffect(context.player(), new StatusEffectInstance(StatusEffects.SLOWNESS, 140, 1));
@@ -114,6 +119,7 @@ final class EnvironmentalManifestations {
             case "decay" -> spreadDecay(world, anchor, actor);
             case "desert" -> spawnParticles(world, new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.SAND.getDefaultState()), anchor, 24, 0.5);
             case "environment" -> spawnParticles(world, ParticleTypes.ASH, anchor, 16, 0.5);
+            case "fog" -> summonFog(world, anchor, context.player());
             case "footsteps" -> playSound(world, anchor, SoundEvents.BLOCK_GRASS_STEP, 0.8f);
             case "forest", "leafless_tree" -> stripNearbyTree(world, anchor, actor);
             case "glitch", "visual" -> spawnParticles(world, ParticleTypes.END_ROD, anchor, 24, 0.3);
@@ -121,9 +127,11 @@ final class EnvironmentalManifestations {
             case "guardian" -> guardianCurse(world, anchor, context.player());
             case "heartbeat" -> playSound(world, anchor, SoundEvents.ENTITY_WARDEN_HEARTBEAT, 1.2f);
             case "hint" -> sendHint(definition, context);
+            case "house_fire" -> ignitePlayerBuild(world, anchor, actor);
             case "inventory" -> shuffleInventory(context.player(), world);
             case "light" -> sparkLights(world, anchor);
             case "mineshaft" -> layStrayRail(world, anchor, actor);
+            case "mining_shock" -> disruptMining(world, anchor, actor, context.player());
             case "navigation" -> {
                 spawnParticles(world, ParticleTypes.PORTAL, anchor, 16, 0.2);
                 applyEffect(context.player(), new StatusEffectInstance(StatusEffects.NAUSEA, 100, 0));
@@ -138,6 +146,8 @@ final class EnvironmentalManifestations {
             case "redstone" -> fizzleRedstone(world, anchor, actor);
             case "rift" -> spawnRift(world, anchor);
             case "ritual", "shrine" -> flameCircle(world, anchor);
+            case "shadow_mine" -> shadowMine(world, anchor, actor);
+            case "sand_pyramid" -> sandPyramid(world, anchor, actor);
             case "sign_blank" -> spawnSign(world, anchor, actor, true);
             case "sleep" -> {
                 spawnParticles(world, ParticleTypes.WITCH, anchor, 14, 0.2);
@@ -154,7 +164,11 @@ final class EnvironmentalManifestations {
             case "storm" -> forceWeather(world, true, true);
             case "torch" -> smokeTorches(world, anchor);
             case "totem" -> totemPulse(world, anchor);
+            case "window_knock" -> knockWindow(world, anchor, actor);
+            case "workbench_jam" -> jamWorkbench(world, anchor, actor);
+            case "tunnel_mark" -> carveTunnelMark(world, anchor, actor);
             case "void" -> voidGrasp(world, anchor, context.player());
+            case "village_corruption" -> corruptVillage(world, anchor, actor);
             case "warden" -> wardenWarning(world, anchor, context.player());
             case "weather" -> forceWeather(world, true, false);
             default -> false;
@@ -385,6 +399,273 @@ final class EnvironmentalManifestations {
     private static boolean smokeTorches(ServerWorld world, BlockPos anchor) {
         spawnParticles(world, ParticleTypes.SMOKE, anchor, 16, 0.5);
         return playSound(world, anchor, SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.4f);
+    }
+
+    private static boolean ignitePlayerBuild(ServerWorld world, BlockPos anchor, UUID actor) {
+        BlockPos origin = anchor;
+        for (BlockPos pos : BlockPos.iterate(origin.add(-6, -1, -6), origin.add(6, 3, 6))) {
+            BlockState state = world.getBlockState(pos);
+            if (!state.isIn(BlockTags.PLANKS)) {
+                continue;
+            }
+            BlockPos firePos = pos.up();
+            if (!world.getBlockState(firePos).isAir()) {
+                continue;
+            }
+            if (Herobrine.claimService().isProtected(world, pos, actor)) {
+                Herobrine.telemetry().recordClaimBlock("manifestation");
+                continue;
+            }
+            world.setBlockState(firePos, Blocks.FIRE.getDefaultState(), Block.NOTIFY_ALL);
+            world.playSound(null, firePos, SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.BLOCKS, 0.6f, 0.8f);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean sandPyramid(ServerWorld world, BlockPos anchor, UUID actor) {
+        int topY = world.getTopY(Heightmap.Type.WORLD_SURFACE, anchor.getX(), anchor.getZ());
+        BlockPos surface = new BlockPos(anchor.getX(), topY, anchor.getZ());
+        boolean placed = false;
+        for (int level = 0; level < 3; level++) {
+            int radius = 2 - level;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.abs(dx) + Math.abs(dz) > radius * 2) {
+                        continue;
+                    }
+                    BlockPos target = surface.add(dx, level, dz);
+                    if (Herobrine.claimService().isProtected(world, target, actor)) {
+                        Herobrine.telemetry().recordClaimBlock("manifestation");
+                        continue;
+                    }
+                    BlockState block = level == 0 ? Blocks.SANDSTONE.getDefaultState() : Blocks.SAND.getDefaultState();
+                    world.setBlockState(target, block, Block.NOTIFY_ALL);
+                    placed = true;
+                }
+            }
+        }
+        BlockPos tip = surface.up(3);
+        if (!Herobrine.claimService().isProtected(world, tip, actor)) {
+            world.setBlockState(tip, Blocks.REDSTONE_TORCH.getDefaultState(), Block.NOTIFY_ALL);
+            placed = true;
+        } else {
+            Herobrine.telemetry().recordClaimBlock("manifestation");
+        }
+        return placed;
+    }
+
+    private static boolean shadowMine(ServerWorld world, BlockPos anchor, UUID actor) {
+        net.minecraft.util.math.random.Random random = world.getRandom();
+        BlockPos start = anchor.add(random.nextBoolean() ? 2 : -2, 0, random.nextBoolean() ? 2 : -2);
+        boolean acted = false;
+        for (int x = 0; x < 2; x++) {
+            for (int z = 0; z < 2; z++) {
+                acted |= carveShadowColumn(world, start.add(x, 0, z), actor);
+            }
+        }
+        return acted;
+    }
+
+    private static boolean carveShadowColumn(ServerWorld world, BlockPos pos, UUID actor) {
+        boolean mutated = false;
+        for (int y = 0; y < 5; y++) {
+            BlockPos target = pos.down(y);
+            if (Herobrine.claimService().isProtected(world, target, actor)) {
+                Herobrine.telemetry().recordClaimBlock("manifestation");
+                continue;
+            }
+            BlockState state = world.getBlockState(target);
+            if (state.isAir()) {
+                continue;
+            }
+            world.setBlockState(target, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            mutated = true;
+        }
+        BlockPos bottom = pos.down(5);
+        if (!Herobrine.claimService().isProtected(world, bottom, actor)) {
+            world.setBlockState(bottom, Blocks.CAMPFIRE.getDefaultState(), Block.NOTIFY_ALL);
+            mutated = true;
+        } else {
+            Herobrine.telemetry().recordClaimBlock("manifestation");
+        }
+        return mutated;
+    }
+
+    private static boolean carveTunnelMark(ServerWorld world, BlockPos anchor, UUID actor) {
+        net.minecraft.util.math.random.Random random = world.getRandom();
+        Direction direction = Direction.Type.HORIZONTAL.random(random);
+        BlockPos start = anchor;
+        boolean changed = false;
+        for (int step = 0; step < 6; step++) {
+            BlockPos column = start.offset(direction, step);
+            for (int y = 0; y < 3; y++) {
+                BlockPos target = column.up(y);
+                if (Herobrine.claimService().isProtected(world, target, actor)) {
+                    Herobrine.telemetry().recordClaimBlock("manifestation");
+                    continue;
+                }
+                BlockState state = world.getBlockState(target);
+                if (!state.isAir()) {
+                    world.setBlockState(target, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+                    changed = true;
+                }
+            }
+            BlockPos floor = column.down();
+            if (!Herobrine.claimService().isProtected(world, floor, actor)) {
+                BlockState floorState = world.getBlockState(floor);
+                if (floorState.isAir()) {
+                    world.setBlockState(floor, Blocks.SMOOTH_STONE.getDefaultState(), Block.NOTIFY_ALL);
+                    changed = true;
+                }
+            } else {
+                Herobrine.telemetry().recordClaimBlock("manifestation");
+            }
+            if (step % 2 == 0) {
+                BlockPos torchPos = column.up().offset(direction.rotateYClockwise());
+                if (Herobrine.claimService().isProtected(world, torchPos, actor)) {
+                    Herobrine.telemetry().recordClaimBlock("manifestation");
+                    continue;
+                }
+                if (world.getBlockState(torchPos).isAir()) {
+                    world.setBlockState(torchPos, Blocks.REDSTONE_TORCH.getDefaultState(), Block.NOTIFY_ALL);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static boolean disruptMining(ServerWorld world, BlockPos anchor, UUID actor, ServerPlayerEntity player) {
+        if (player == null) {
+            return false;
+        }
+        Vec3d look = player.getRotationVec(1.0f).normalize();
+        BlockPos target = BlockPos.ofFloored(player.getX() + look.x * 1.7, player.getBodyY(0.2), player.getZ() + look.z * 1.7);
+        if (world.isAir(target)) {
+            return false;
+        }
+        if (Herobrine.claimService().isProtected(world, target, actor)) {
+            Herobrine.telemetry().recordClaimBlock("manifestation");
+            return false;
+        }
+        BlockState previous = world.getBlockState(target);
+        world.setBlockState(target, Blocks.NETHERRACK.getDefaultState(), Block.NOTIFY_ALL);
+        spawnBlockParticles(world, target, previous);
+        world.playSound(null, target, SoundEvents.BLOCK_NETHERRACK_PLACE, SoundCategory.BLOCKS, 0.6f, 0.8f);
+        return true;
+    }
+
+    private static boolean jamWorkbench(ServerWorld world, BlockPos anchor, UUID actor) {
+        BlockPos table = findNearestBlock(world, anchor, 4, state -> state.isOf(Blocks.CRAFTING_TABLE));
+        if (table == null) {
+            return false;
+        }
+        if (Herobrine.claimService().isProtected(world, table, actor)) {
+            Herobrine.telemetry().recordClaimBlock("manifestation");
+            return false;
+        }
+        BlockPos above = table.up();
+        if (world.isAir(above)) {
+            world.setBlockState(above, Blocks.CANDLE.getDefaultState(), Block.NOTIFY_ALL);
+        }
+        world.playSound(null, table, SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE, SoundCategory.BLOCKS, 0.8f, 0.5f);
+        spawnParticles(world, ParticleTypes.SMOKE, table, 10, 0.2);
+        return true;
+    }
+
+    private static boolean knockWindow(ServerWorld world, BlockPos anchor, UUID actor) {
+        BlockPos window = findNearestBlock(world, anchor, 5, state -> state.isOf(Blocks.GLASS) || state.isOf(Blocks.GLASS_PANE));
+        if (window == null) {
+            return false;
+        }
+        world.playSound(null, window, SoundEvents.BLOCK_GLASS_HIT, SoundCategory.BLOCKS, 0.7f, 0.7f);
+        spawnParticles(world, ParticleTypes.CRIT, window, 8, 0.1);
+        return true;
+    }
+
+    private static BlockPos findNearestBlock(ServerWorld world, BlockPos origin, int radius, java.util.function.Predicate<BlockState> predicate) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.iterate(origin.add(-radius, -2, -radius), origin.add(radius, 2, radius))) {
+            BlockState state = world.getBlockState(pos);
+            if (!predicate.test(state)) {
+                continue;
+            }
+            double dist = pos.getSquaredDistance(origin);
+            if (dist < bestDistance) {
+                bestDistance = dist;
+                best = pos.toImmutable();
+            }
+        }
+        return best;
+    }
+
+    private static boolean chestMischief(ServerWorld world, BlockPos anchor, UUID actor) {
+        for (BlockPos pos : BlockPos.iterate(anchor.add(-5, -1, -5), anchor.add(5, 1, 5))) {
+            BlockEntity entity = world.getBlockEntity(pos);
+            if (!(entity instanceof ChestBlockEntity chest)) {
+                continue;
+            }
+            if (Herobrine.claimService().isProtected(world, pos, actor)) {
+                Herobrine.telemetry().recordClaimBlock("manifestation");
+                continue;
+            }
+            Inventory inventory = chest;
+            if (inventory.isEmpty() || inventory.size() < 2) {
+                continue;
+            }
+            net.minecraft.util.math.random.Random random = world.getRandom();
+            int a = random.nextInt(inventory.size());
+            int b = random.nextInt(inventory.size());
+            ItemStack stackA = inventory.getStack(a).copy();
+            inventory.setStack(a, inventory.getStack(b));
+            inventory.setStack(b, stackA);
+            world.playSound(null, pos, SoundEvents.BLOCK_CHEST_CLOSE, SoundCategory.BLOCKS, 0.7f, 0.9f);
+            chest.markDirty();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean corruptVillage(ServerWorld world, BlockPos anchor, UUID actor) {
+        List<VillagerEntity> villagers = world.getEntitiesByClass(VillagerEntity.class,
+                Box.of(Vec3d.ofCenter(anchor), 64.0, 32.0, 64.0), villager -> true);
+        if (villagers.isEmpty()) {
+            return false;
+        }
+        VillagerEntity focusVillager = villagers.get(world.getRandom().nextInt(villagers.size()));
+        BlockPos focus = focusVillager.getBlockPos();
+        boolean changed = false;
+        for (BlockPos pos : BlockPos.iterate(focus.add(-4, -1, -4), focus.add(4, 3, 4))) {
+            if (Herobrine.claimService().isProtected(world, pos, actor)) {
+                Herobrine.telemetry().recordClaimBlock("manifestation");
+                continue;
+            }
+            BlockState state = world.getBlockState(pos);
+            if (state.isIn(BlockTags.PLANKS)) {
+                world.setBlockState(pos, Blocks.NETHER_BRICKS.getDefaultState(), Block.NOTIFY_ALL);
+                changed = true;
+            } else if (state.isIn(BlockTags.LEAVES)) {
+                world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+                changed = true;
+            }
+        }
+        if (changed) {
+            world.playSound(null, focus, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 0.6f, 0.5f);
+        }
+        return changed;
+    }
+
+    private static boolean summonFog(ServerWorld world, BlockPos anchor, ServerPlayerEntity player) {
+        spawnParticles(world, ParticleTypes.CLOUD, anchor, 40, 1.0);
+        spawnParticles(world, ParticleTypes.ASH, anchor, 24, 0.6);
+        if (player != null) {
+            applyEffect(player, new StatusEffectInstance(StatusEffects.BLINDNESS, 80, 0));
+            applyEffect(player, new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 0));
+        }
+        playSound(world, anchor, SoundEvents.AMBIENT_CAVE.value(), 0.7f);
+        return true;
     }
 
     private static boolean totemPulse(ServerWorld world, BlockPos anchor) {

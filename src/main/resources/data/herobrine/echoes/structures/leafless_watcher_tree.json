@@ -1,0 +1,31 @@
+{
+  "min_suspicion": 9.0,
+  "weight": 0.3,
+  "cooldown_ticks": 7000,
+  "range": 26,
+  "dimensions": ["OVERWORLD"],
+  "biome_tags": ["minecraft:is_forest", "minecraft:is_taiga"],
+  "effects": ["deforest"],
+  "effect_radius": 42,
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 1, "dy": -1, "dz": 0, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": -1, "dy": -1, "dz": 0, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": 1, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": -1, "block": "minecraft:coarse_dirt", "replace_existing": true},
+
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:stripped_oak_log"},
+      {"dx": 0, "dy": 1, "dz": 0, "block": "minecraft:stripped_oak_log"},
+      {"dx": 0, "dy": 2, "dz": 0, "block": "minecraft:stripped_oak_log"},
+      {"dx": 0, "dy": 3, "dz": 0, "block": "minecraft:stripped_oak_log"},
+      {"dx": 0, "dy": 4, "dz": 0, "block": "minecraft:stripped_oak_log"},
+      {"dx": 0, "dy": 5, "dz": 0, "block": "minecraft:lightning_rod"},
+
+      {"dx": 1, "dy": 0, "dz": 1, "block": "minecraft:redstone_torch"},
+      {"dx": -1, "dy": 0, "dz": -1, "block": "minecraft:redstone_torch"},
+      {"dx": 1, "dy": 0, "dz": -1, "block": "minecraft:redstone_torch"},
+      {"dx": -1, "dy": 0, "dz": 1, "block": "minecraft:redstone_torch"}
+    ]
+  }
+}

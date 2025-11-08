@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:weather.rain"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

@@ -33,7 +33,9 @@ public record RitualDefinition(
         double suspicionPenalty,
         int cooldownTicks,
         String successMessage,
-        String failureMessage
+        String failureMessage,
+        boolean announceSuccess,
+        boolean broadcastTrigger
 ) {
 
     public boolean supportsDimension(ServerWorld world) {
@@ -71,7 +73,10 @@ public record RitualDefinition(
         int cooldownTicks = json.has("cooldown_ticks") ? json.get("cooldown_ticks").getAsInt() : 20 * 60;
         String successMessage = json.has("success_message") ? json.get("success_message").getAsString() : "The ritual is accepted.";
         String failureMessage = json.has("failure_message") ? json.get("failure_message").getAsString() : "The ritual fizzles and fails.";
-        return new RitualDefinition(id, moduleId, template, activation, reagents, rewards, journalEntry, dimensions, suspicionReward, suspicionPenalty, cooldownTicks, successMessage, failureMessage);
+        boolean announceSuccess = !json.has("announce_success") || json.get("announce_success").getAsBoolean();
+        boolean broadcastTrigger = !json.has("broadcast_trigger") || json.get("broadcast_trigger").getAsBoolean();
+        return new RitualDefinition(id, moduleId, template, activation, reagents, rewards, journalEntry, dimensions,
+                suspicionReward, suspicionPenalty, cooldownTicks, successMessage, failureMessage, announceSuccess, broadcastTrigger);
     }
 
     private static List<RitualReagent> parseReagents(JsonArray array) {

@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.amethyst_block.hit"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

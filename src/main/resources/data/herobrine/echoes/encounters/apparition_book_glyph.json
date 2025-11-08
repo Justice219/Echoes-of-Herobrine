@@ -17,5 +17,10 @@
   ],
   "audio_cues": [
     "minecraft:item.book.page_turn"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION",
+    "REVELATION"
   ]
 }

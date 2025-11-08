@@ -6,18 +6,22 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
+import net.minecraft.entity.SpawnReason;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.entity.SpawnReason;
 import net.minecraft.world.World;
 import org.justice2x.herobrine.Herobrine;
 import org.justice2x.herobrine.config.ConfigService;
+import org.justice2x.herobrine.entity.HerobrineApparitionEntity;
+import org.justice2x.herobrine.entity.HerobrineEntities;
 
 /**
  * Handles classic shrine-based summoning (netherrack over gold blocks).
@@ -25,6 +29,7 @@ import org.justice2x.herobrine.config.ConfigService;
 public final class ShrineRituals {
 
     private static final double SHOUT_RADIUS_SQUARED = 96 * 96;
+    private static final Identifier SHRINE_MANIFEST = Identifier.of(Herobrine.MOD_ID, "echoes/encounters/shrine_manifest");
 
     private ShrineRituals() {
     }
@@ -62,7 +67,8 @@ public final class ShrineRituals {
         ensureFireLit(world, firePos, fire);
         spawnLightning(world, firePos);
         ensureFireLit(world, firePos, fire);
-        shoutLightning(world, netherrack);
+        joltNearbyPlayers(world, netherrack);
+        summonShrineApparition(world, netherrack, activator);
     }
 
     private static void ensureFireLit(ServerWorld world, BlockPos firePos, BlockState fire) {
@@ -79,11 +85,31 @@ public final class ShrineRituals {
         world.spawnEntity(lightning);
     }
 
-    private static void shoutLightning(ServerWorld world, BlockPos netherrack) {
+    private static void joltNearbyPlayers(ServerWorld world, BlockPos netherrack) {
         Vec3d center = Vec3d.ofCenter(netherrack);
-        MutableText message = Text.literal("[Echoes] Lightning slams into the shrine!").formatted(Formatting.LIGHT_PURPLE);
         world.getPlayers(player -> player.squaredDistanceTo(center) <= SHOUT_RADIUS_SQUARED).forEach(player ->
-                player.sendMessage(message.copy(), false)
+                player.playSound(SoundEvents.ENTITY_WITHER_SPAWN, 0.6f, 0.7f)
         );
+    }
+
+    private static void summonShrineApparition(ServerWorld world, BlockPos netherrack, ServerPlayerEntity activator) {
+        HerobrineApparitionEntity apparition = HerobrineEntities.HEROBRINE_APPARITION.create(world, SpawnReason.EVENT);
+        if (apparition == null) {
+            return;
+        }
+        apparition.configure(null, Herobrine.encounterDirector().resolvePersona(activator.getUuid()),
+                SHRINE_MANIFEST, 100, false);
+        double x = netherrack.getX() + 0.5;
+        double y = netherrack.getY() + 1.15;
+        double z = netherrack.getZ() + 0.5;
+        apparition.refreshPositionAndAngles(x, y, z, activator.getHeadYaw(), 0.0f);
+        Direction flee = activator.getHorizontalFacing().getOpposite();
+        Vec3d baseDirection = new Vec3d(flee.getOffsetX(), 0.05, flee.getOffsetZ());
+        Vec3d escape = baseDirection.lengthSquared() < 1.0e-4 ? new Vec3d(0.0, 0.05, 0.0) : baseDirection.normalize().multiply(0.25);
+        apparition.setVelocity(escape);
+        apparition.lookAtEntity(activator, 40.0f, 40.0f);
+        world.spawnEntity(apparition);
+        world.playSound(null, x, y, z, SoundEvents.ENTITY_ENDERMAN_SCREAM, SoundCategory.HOSTILE, 0.8f, 0.45f);
+        world.spawnParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, x, y + 0.4, z, 12, 0.25, 0.2, 0.25, 0.01);
     }
 }

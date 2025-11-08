@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.portal.ambient"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

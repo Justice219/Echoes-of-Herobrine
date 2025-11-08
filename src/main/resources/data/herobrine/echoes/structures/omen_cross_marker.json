@@ -1,0 +1,32 @@
+{
+  "min_suspicion": 5.0,
+  "weight": 0.55,
+  "cooldown_ticks": 4800,
+  "range": 18,
+  "dimensions": ["OVERWORLD"],
+  "biome_tags": [],
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:netherrack", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:cobblestone"},
+      {"dx": 0, "dy": 1, "dz": 0, "block": "minecraft:cobblestone"},
+      {"dx": 0, "dy": 2, "dz": 0, "block": "minecraft:cobblestone"},
+      {"dx": 0, "dy": 3, "dz": 0, "block": "minecraft:cobblestone_wall"},
+
+      {"dx": 1, "dy": 1, "dz": 0, "block": "minecraft:cobblestone"},
+      {"dx": -1, "dy": 1, "dz": 0, "block": "minecraft:cobblestone"},
+      {"dx": 0, "dy": 1, "dz": 1, "block": "minecraft:cobblestone"},
+      {"dx": 0, "dy": 1, "dz": -1, "block": "minecraft:cobblestone"},
+
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:fire"},
+      {"dx": 0, "dy": -1, "dz": 1, "block": "minecraft:netherrack", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": -1, "block": "minecraft:fire"},
+      {"dx": 0, "dy": -1, "dz": -1, "block": "minecraft:netherrack", "replace_existing": true},
+
+      {"dx": 2, "dy": 0, "dz": 0, "block": "minecraft:redstone_torch"},
+      {"dx": -2, "dy": 0, "dz": 0, "block": "minecraft:redstone_torch"},
+      {"dx": 0, "dy": 0, "dz": 2, "block": "minecraft:redstone_torch"},
+      {"dx": 0, "dy": 0, "dz": -2, "block": "minecraft:redstone_torch"}
+    ]
+  }
+}

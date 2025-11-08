@@ -1,0 +1,26 @@
+{
+  "persona": "watcher",
+  "title": "Static Whisper",
+  "description": "Air crackles like a VHS upload as Herobrine’s eyes burn through the static.",
+  "cooldown_ticks": 1100,
+  "weight": 0.55,
+  "duration_ticks": 120,
+  "suspicion_delta": 4.2,
+  "min_suspicion": 5.0,
+  "shared_vision": true,
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
+  ],
+  "tags": [
+    "audio",
+    "stealth",
+    "apparition"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.note_block.hat"
+  ]
+}

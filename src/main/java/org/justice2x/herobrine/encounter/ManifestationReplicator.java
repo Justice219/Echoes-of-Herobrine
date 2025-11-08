@@ -30,13 +30,9 @@ public final class ManifestationReplicator {
             return;
         }
 
-        Text header = Text.translatable("text.echoes.manifestation.header", definition.title()).formatted(Formatting.DARK_PURPLE);
-        Text body = Text.translatable("text.echoes.manifestation.body", definition.description()).formatted(Formatting.GRAY);
         List<SoundEvent> sounds = resolveSounds(definition);
 
         for (ServerPlayerEntity target : targets) {
-            target.sendMessage(header, false);
-            target.sendMessage(body, false);
             if (!Herobrine.playerSettings().muteAudio(target.getUuid())) {
                 sounds.forEach(sound -> target.playSound(sound, 0.8f, 1.0f));
             }

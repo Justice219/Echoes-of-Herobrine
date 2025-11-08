@@ -76,5 +76,7 @@
   "suspicion_penalty": 6.0,
   "success_message": "The shrine accepts your offering. The air vibrates.",
   "failure_message": "The shrine rejects the attempt; its flame dies.",
+  "announce_success": false,
+  "broadcast_trigger": false,
   "journal_entry": "herobrine:echoes/lore/shrine_awoken"
 }

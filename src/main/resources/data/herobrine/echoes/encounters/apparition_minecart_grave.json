@@ -1,0 +1,27 @@
+{
+  "persona": "hunter",
+  "title": "Minecart Grave",
+  "description": "Empty minecarts rattle through tunnels before derailing into freshly dug pits.",
+  "cooldown_ticks": 1500,
+  "weight": 0.4,
+  "duration_ticks": 160,
+  "suspicion_delta": 6.2,
+  "min_suspicion": 9.5,
+  "shared_vision": false,
+  "phases": [
+    "ESCALATION",
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "mineshaft",
+    "danger",
+    "audio"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.minecart.inside"
+  ]
+}

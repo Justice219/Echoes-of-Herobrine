@@ -36,6 +36,7 @@ public class HerobrineApparitionEntity extends PathAwareEntity {
     private EncounterPersona persona = EncounterDirector.DEFAULT_PERSONA;
     private Identifier sourceModule = Identifier.of(Herobrine.MOD_ID, "unknown");
     private boolean rewardDelivered;
+    private boolean rewardEnabled = true;
 
     public HerobrineApparitionEntity(EntityType<? extends PathAwareEntity> entityType, World world) {
         super(entityType, world);
@@ -67,9 +68,14 @@ public class HerobrineApparitionEntity extends PathAwareEntity {
     }
 
     public void configure(@Nullable ServerPlayerEntity owner, EncounterPersona persona, Identifier moduleId, int durationTicks) {
+        configure(owner, persona, moduleId, durationTicks, true);
+    }
+
+    public void configure(@Nullable ServerPlayerEntity owner, EncounterPersona persona, Identifier moduleId, int durationTicks, boolean rewardEnabled) {
         this.summoner = owner != null ? owner.getUuid() : null;
         this.persona = persona != null ? persona : EncounterDirector.DEFAULT_PERSONA;
         this.sourceModule = moduleId;
+        this.rewardEnabled = rewardEnabled;
         int clamped = Math.min(MAX_LIFETIME, Math.max(MIN_LIFETIME, durationTicks));
         this.dataTracker.set(LIFETIME_TICKS, clamped);
     }
@@ -104,7 +110,7 @@ public class HerobrineApparitionEntity extends PathAwareEntity {
     }
 
     private void emitAftermath() {
-        if (rewardDelivered || !(this.getEntityWorld() instanceof ServerWorld serverWorld)) {
+        if (rewardDelivered || !rewardEnabled || !(this.getEntityWorld() instanceof ServerWorld serverWorld)) {
             return;
         }
         rewardDelivered = true;
@@ -113,7 +119,7 @@ public class HerobrineApparitionEntity extends PathAwareEntity {
             if (owner != null) {
                 ItemStack reward = Items.TOTEM_OF_UNDYING.getDefaultStack();
                 giveReward(owner, reward);
-                Herobrine.loreRegistry().unlock(owner, Identifier.of(Herobrine.MOD_ID, "echoes/lore/shrine_awoken"));
+                Herobrine.loreRegistry().unlock(owner, Identifier.of(Herobrine.MOD_ID, "echoes/lore/shrine_awoken"), false);
                 Herobrine.suspicionTracker().adjustPlayer(owner.getUuid(), 6.0, serverWorld.getTime(), "apparition_afterglow");
             }
         }

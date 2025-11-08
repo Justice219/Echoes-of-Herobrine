@@ -6,19 +6,25 @@ import java.util.Locale;
  * Global director phases derived from the PRD's four-stage arc (seeding → escalation → revelation → pursuit).
  */
 public enum EncounterPhase {
-    SEEDING("Seeding"),
-    ESCALATION("Escalation"),
-    REVELATION("Revelation"),
-    PURSUIT("Pursuit");
+    SEEDING("Seeding", "Quiet legends and low-intensity sightings"),
+    ESCALATION("Escalation", "Aggressive sabotage and pressure buildup"),
+    REVELATION("Revelation", "Persistent hauntings and shrine assaults"),
+    PURSUIT("Pursuit", "Full hunts and world corruption events");
 
     private final String displayName;
+    private final String description;
 
-    EncounterPhase(String displayName) {
+    EncounterPhase(String displayName, String description) {
         this.displayName = displayName;
+        this.description = description;
     }
 
     public String displayName() {
         return displayName;
+    }
+
+    public String description() {
+        return description;
     }
 
     public String id() {

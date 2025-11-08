@@ -1,0 +1,23 @@
+{
+  "min_suspicion": 16.0,
+  "weight": 0.3,
+  "cooldown_ticks": 7800,
+  "range": 18,
+  "dimensions": ["OVERWORLD"],
+  "biome_tags": ["minecraft:is_mountain"],
+  "effects": ["spawn_white_animals"],
+  "effect_radius": 12,
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:crying_obsidian", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:crying_obsidian"},
+      {"dx": 0, "dy": 1, "dz": 0, "block": "minecraft:lodestone"},
+      {"dx": 0, "dy": 2, "dz": 0, "block": "minecraft:chain"},
+      {"dx": 0, "dy": 3, "dz": 0, "block": "minecraft:soul_lantern"},
+      {"dx": 1, "dy": 0, "dz": 0, "block": "minecraft:polished_blackstone_bricks"},
+      {"dx": -1, "dy": 0, "dz": 0, "block": "minecraft:polished_blackstone_bricks"},
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:polished_blackstone_bricks"},
+      {"dx": 0, "dy": 0, "dz": -1, "block": "minecraft:polished_blackstone_bricks"}
+    ]
+  }
+}

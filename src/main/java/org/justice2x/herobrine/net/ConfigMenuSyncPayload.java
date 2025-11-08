@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public record ConfigMenuSyncPayload(double globalIntensity,
+                                    double corruptionTimelineDays,
                                     boolean shrineEnabled,
                                     List<ModuleEntry> modules,
                                     boolean openScreen) implements CustomPayload {
@@ -19,6 +20,7 @@ public record ConfigMenuSyncPayload(double globalIntensity,
 
     private void write(RegistryByteBuf buf) {
         buf.writeDouble(globalIntensity);
+        buf.writeDouble(corruptionTimelineDays);
         buf.writeBoolean(shrineEnabled);
         buf.writeVarInt(modules.size());
         for (ModuleEntry entry : modules) {
@@ -31,6 +33,7 @@ public record ConfigMenuSyncPayload(double globalIntensity,
 
     private static ConfigMenuSyncPayload read(RegistryByteBuf buf) {
         double intensity = buf.readDouble();
+        double timelineDays = buf.readDouble();
         boolean shrine = buf.readBoolean();
         int size = buf.readVarInt();
         List<ModuleEntry> modules = new ArrayList<>(size);
@@ -38,7 +41,7 @@ public record ConfigMenuSyncPayload(double globalIntensity,
             modules.add(new ModuleEntry(buf.readString(), buf.readString(), buf.readBoolean()));
         }
         boolean open = buf.readBoolean();
-        return new ConfigMenuSyncPayload(intensity, shrine, modules, open);
+        return new ConfigMenuSyncPayload(intensity, timelineDays, shrine, modules, open);
     }
 
     @Override

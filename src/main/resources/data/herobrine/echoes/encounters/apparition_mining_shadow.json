@@ -1,0 +1,28 @@
+{
+  "persona": "hunter",
+  "title": "Mining Shadow",
+  "description": "While you carve tunnels, he phases through the rock ahead, corrupting the wall.",
+  "cooldown_ticks": 1600,
+  "weight": 0.4,
+  "duration_ticks": 160,
+  "suspicion_delta": 6.9,
+  "min_suspicion": 9.0,
+  "shared_vision": false,
+  "phases": [
+    "ESCALATION",
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "apparition",
+    "mining_overwatch",
+    "mining_shock",
+    "danger"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.stone.break"
+  ]
+}

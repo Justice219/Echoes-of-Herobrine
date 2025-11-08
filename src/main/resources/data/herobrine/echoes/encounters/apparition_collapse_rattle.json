@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.deepslate.break"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

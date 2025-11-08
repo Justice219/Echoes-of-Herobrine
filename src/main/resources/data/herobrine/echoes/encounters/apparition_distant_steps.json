@@ -1,0 +1,27 @@
+{
+  "persona": "watcher",
+  "command": "distant_steps",
+  "title": "Distant Footfalls",
+  "description": "Soft footsteps circle the player even when nothing is there.",
+  "cooldown_ticks": 640,
+  "weight": 0.9,
+  "duration_ticks": 100,
+  "suspicion_delta": 1.2,
+  "min_suspicion": 0.0,
+  "shared_vision": true,
+  "tags": [
+    "footsteps",
+    "stealth",
+    "audio",
+    "hint"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.grass.step"
+  ],
+  "phases": [
+    "SEEDING"
+  ]
+}

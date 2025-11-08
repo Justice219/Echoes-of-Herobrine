@@ -1,0 +1,27 @@
+{
+  "persona": "hunter",
+  "title": "Shadow Mine",
+  "description": "Invisible hands carve pits and leave searing coals in their wake.",
+  "cooldown_ticks": 1600,
+  "weight": 0.5,
+  "duration_ticks": 120,
+  "suspicion_delta": 5.5,
+  "min_suspicion": 8.0,
+  "shared_vision": false,
+  "phases": [
+    "ESCALATION",
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "shadow_mine",
+    "mineshaft",
+    "danger"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.stone.break"
+  ]
+}

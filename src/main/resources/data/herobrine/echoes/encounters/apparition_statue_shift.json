@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.armor_stand.place"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

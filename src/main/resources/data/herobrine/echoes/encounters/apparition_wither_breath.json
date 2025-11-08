@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.wither.ambient"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

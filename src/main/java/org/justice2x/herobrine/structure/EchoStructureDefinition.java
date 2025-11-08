@@ -25,7 +25,9 @@ public record EchoStructureDefinition(
         int cooldownTicks,
         int range,
         Set<WorldDimension> dimensions,
-        List<TagKey<net.minecraft.world.biome.Biome>> biomeTags
+        List<TagKey<net.minecraft.world.biome.Biome>> biomeTags,
+        List<String> effects,
+        int effectRadius
 ) {
 
     public boolean supports(ServerWorld world, BlockPos pos, double suspicion) {
@@ -59,7 +61,9 @@ public record EchoStructureDefinition(
         int range = json.has("range") ? json.get("range").getAsInt() : 12;
         Set<WorldDimension> dimensions = parseDimensions(json.has("dimensions") ? json.getAsJsonArray("dimensions") : null);
         List<TagKey<net.minecraft.world.biome.Biome>> biomeTags = parseBiomeTags(json.has("biome_tags") ? json.getAsJsonArray("biome_tags") : null);
-        return new EchoStructureDefinition(id, template, minSuspicion, weight, cooldown, range, dimensions, biomeTags);
+        List<String> effects = parseEffects(json.has("effects") ? json.getAsJsonArray("effects") : null);
+        int effectRadius = json.has("effect_radius") ? json.get("effect_radius").getAsInt() : Math.max(6, range);
+        return new EchoStructureDefinition(id, template, minSuspicion, weight, cooldown, range, dimensions, biomeTags, effects, effectRadius);
     }
 
     private static Set<WorldDimension> parseDimensions(JsonArray array) {
@@ -83,6 +87,15 @@ public record EchoStructureDefinition(
             }
         });
         return tags;
+    }
+
+    private static List<String> parseEffects(JsonArray array) {
+        List<String> effects = new ArrayList<>();
+        if (array == null) {
+            return effects;
+        }
+        array.forEach(element -> effects.add(element.getAsString().toLowerCase(Locale.ROOT)));
+        return effects;
     }
 
     public enum WorldDimension {

@@ -20,5 +20,9 @@
   "audio_cues": [
     "minecraft:block.azalea.break",
     "minecraft:block.grass.hit"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

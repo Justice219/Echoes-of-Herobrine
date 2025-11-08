@@ -4,6 +4,30 @@
 - [x] Add `/echoes trigger list` helper + tuned suspicion decay & shrine manifest pacing (Nov 6).
 - [x] Add apparition whispers + toggleable debug HUD overlay (Nov 6).
 - [x] Fix admin config UI so controls stay on-screen at all resolutions (Nov 6).
+- [x] Strip manifestation chat spam; rely on shrine broadcast + debug HUD for telemetry (Nov 7).
+- [x] Gate aggression scheduler behind ritual summoning & day-based caps (Nov 7).
+- [x] Fix debug HUD overlay rendering a blank panel so QA can read telemetry again (Nov 7).
+- [x] Strip shrine ritual chat spam so only “Herobrine joined the game.” appears globally (Nov 7).
+- [x] Stage an on-altar apparition or escape animation immediately after shrine summoning (Nov 7).
+- [x] Make suspicion ramp upward with corruption stages instead of decaying post-summon (Nov 7).
+- [x] Expand the debug HUD with explicit corruption stage + baseline telemetry (Nov 7).
+- [x] Persist shrine summoning state across server reloads so corruption arcs continue (Nov 7).
+- [x] Seed lore drops (villager diaries, journals) that expand each in-game day post-summon.
+- [x] Author corruption arc rules (week-based escalation, optional save corruption toggle).
+- [x] Expand Trickster/Hunter behaviors to include footsteps, bed-side sightings, and light combat taps.
+- [x] Implement abandoned shrine structure spawning in fresh chunks.
+- [x] Implement redstone scribble structure spawning during escalation.
+- [x] Implement void rift corruption structures for late game + HUD stats refresh.
+- [ ] Haunted paintings that rotate to face players (gallery builds).
+- [ ] Minecart specter encounter that hijacks existing rails.
+- [ ] Waterfalls that suddenly reverse flow during corruption.
+- [ ] Ghost villager traders with cursed offers.
+- [ ] Endermen whisper relay (chain of teleports culminating near player).
+- [ ] Herobrine silhouette projected on nearby cliff using particles.
+- [ ] Randomly inverted controls “dream” state in beds.
+- [ ] Nether portal sabotage encounter (obsidian replaced mid-run).
+- [ ] Compass spin storm localized to single player.
+- [ ] Whispered coordinates leading to staged trap rooms.
 - [x] Ensure every encounter JSON tag drives an in-game effect (Nov 6).
 - [x] Draft comprehensive PRD aligning Echoes vision with *From the Fog* improvements (`docs/PRD.md`).
 - [x] Refresh `AGENTS.md` to reflect workflow, structure, and security guidelines.
@@ -12,6 +36,18 @@
 - [x] Stand up suspicion tracker + `/echoes` admin toolchain for QA baselines.
 - [x] Architect Encounter Director API + datapack loader + persona/sandbox commands.
 - [x] Prototype *From the Fog* config migration service + `/echoes migrate` workflows.
+- [x] Migrate ambient persona behaviors into datapack-driven encounter modules with scheduler hooks.
+- [x] Update operator config UI + module toggles to manage the migrated encounters via standard datapack switches.
+- [x] Add five classic-lore apparition encounter modules (fog stalker, tunnel echoes, sand pyramid, glyph storm, eye gleam).
+- [x] Keep post-summon suspicion above the corruption floor and narrate director phases via HUD/chat cues.
+- [x] Deliver villager diary lore via interactive villagers and seeded village chests after summoning.
+- [x] Add configurable corruption timeline speed control with admin slider and stage math updates.
+- [x] Audit all encounter JSON files to ensure phase lists are defined and aligned with persona intensity.
+- [x] Author five ARG-inspired encounters expanding the early Herobrine mythos catalog.
+- [x] Add three physical-interference apparitions (window stare, workbench hijack, mining shadow) to the encounter datapack.
+- [x] Seed deforested groves, vacant hamlets, and other classic Herobrine landmarks across the world.
+- [x] Spawn white-eyed livestock attackers at high corruption nights and hook `/locate` for custom structures.
+- [x] Improve structure tooling (list/locate aliases) and surface aggression timing/threshold in the debug HUD/chat feed.
 
 ## M1 — Foundations (Adaptive Mod Core)
 - [x] Implement world-state suspicion tracker across chunks, structures, and players with serialization hooks.
@@ -75,6 +111,16 @@ Keep this tracker synchronized with PRD milestones before implementing features.
 - [x] Implement environmental manifestation hooks for classic Herobrine signs and defoliated trees.
 - [x] Author datapack entries for the new manifestations so directors can schedule them.
 - [x] Validate the new content via `./gradlew build` and sandbox triggers once implemented.
+- [x] Author lore-faithful 2x2 tunnel structure definition and placement tuning.
+- [x] Add sand/sandstone pyramid markers that align with Herobrine myth sightings.
+- [x] Seed ominous cross-shaped shrines to echo classic warning signs.
+- [x] Create leafless watcher tree structures that strip foliage for tension.
+- [x] Stage cobblestone wall/shrine variations to mimic mocked player builds.
+- [x] Guarantee summoned worlds always surface villager diary drops (failsafe + higher odds).
+- [x] Add world save name anomalies + inventory theft scares for long-term legends.
+- [x] Scale the leafless watcher clearing into a biome-sized deforestation event.
+- [x] Add five low-phase (Day 0) encounters that are subtle but lore-rich.
+- [x] Let aggression fire up to three low-intensity encounters on Day 0 without escalating danger.
 
 ## Aggression Ramp
 - [x] Model an aggression pressure that grows over time + suspicion to push new manifestations.

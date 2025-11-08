@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.vex.ambient"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

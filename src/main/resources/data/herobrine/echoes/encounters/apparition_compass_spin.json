@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:item.compass.compare"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

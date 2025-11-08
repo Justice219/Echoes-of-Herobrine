@@ -17,6 +17,7 @@ import net.minecraft.command.argument.BlockPosArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -42,11 +43,13 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.List;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
+import java.util.Comparator;
 
 import static net.minecraft.server.command.CommandManager.argument;
 import static net.minecraft.server.command.CommandManager.literal;
@@ -254,6 +257,16 @@ public final class EchoesCommand {
                                                         context.getSource(),
                                                         CANONICAL_SHRINE_ID,
                                                         BlockPosArgumentType.getLoadedBlockPos(context, "pos"))))))
+                        .then(literal("structure").requires(EchoesCommand::isAdmin)
+                                .then(literal("list")
+                                        .executes(context -> listStructures(context.getSource())))
+                                .then(literal("locate")
+                                        .then(argument("id", StringArgumentType.word())
+                                                .suggests(EchoesCommand::suggestEchoStructures)
+                                                .executes(context -> {
+                                                    Identifier id = normalizeStructureId(StringArgumentType.getString(context, "id"));
+                                                    return locateStructure(context.getSource(), id);
+                                                }))))
                         .then(literal("feed").requires(EchoesCommand::isAdmin)
                                 .executes(context -> showFeed(context.getSource(), 5))
                                 .then(argument("limit", IntegerArgumentType.integer(1, 20))
@@ -326,8 +339,9 @@ public final class EchoesCommand {
                                 .executes(context -> openTestMenu(context.getSource()))
                                 .then(literal("gui").executes(context -> openTestMenu(context.getSource())))
                                 .then(argument("scenario", IdentifierArgumentType.identifier())
-                                        .executes(context -> runScenario(context.getSource(), IdentifierArgumentType.getIdentifier(context, "scenario")))))
-        );
+                                        .executes(context -> runScenario(context.getSource(), IdentifierArgumentType.getIdentifier(context, "scenario"))))
+                ));
+        attachLocateHook(dispatcher);
     }
 
     private static int showCallerSuspicion(ServerCommandSource source) {
@@ -441,6 +455,193 @@ public final class EchoesCommand {
 
     private static String formatEvent(SuspicionEvent event) {
         return "t=" + event.gameTime() + " Δ" + format(event.delta()) + " → " + format(event.resultingValue()) + " (" + event.reason() + ")";
+    }
+
+    private static void attachLocateHook(CommandDispatcher<ServerCommandSource> dispatcher) {
+        var node = dispatcher.getRoot().getChild("locate");
+        if (!(node instanceof LiteralCommandNode<ServerCommandSource> locateNode)) {
+            return;
+        }
+        locateNode.addChild(
+                literal("herobrine")
+                        .requires(EchoesCommand::isAdmin)
+                        .then(argument("id", StringArgumentType.word())
+                                .suggests(EchoesCommand::suggestEchoStructures)
+                                .executes(context -> {
+                                    Identifier id = normalizeStructureId(StringArgumentType.getString(context, "id"));
+                                    if (id == null) {
+                                        context.getSource().sendError(Text.literal("[Echoes] Invalid structure id."));
+                                        return 0;
+                                    }
+                                    return locateStructure(context.getSource(), id);
+                                }))
+                        .build()
+        );
+    }
+
+    private static CompletableFuture<Suggestions> suggestEchoStructures(CommandContext<ServerCommandSource> context, SuggestionsBuilder builder) {
+        Herobrine.structureManager().definitionIds().stream()
+                .sorted(Comparator.comparing(Identifier::toString))
+                .forEach(id -> {
+                    builder.suggest(id.toString());
+                    builder.suggest(shortStructureName(id));
+                });
+        return builder.buildFuture();
+    }
+
+    private static int locateStructure(ServerCommandSource source, Identifier id) {
+        if (id == null) {
+            source.sendError(Text.literal("[Echoes] Unknown structure id."));
+            return 0;
+        }
+        ServerWorld world = source.getWorld();
+        BlockPos origin = BlockPos.ofFloored(source.getPosition());
+        return Herobrine.structureManager().locateNearest(id, world, origin)
+                .map(marker -> {
+                    double distance = Math.sqrt(marker.pos().getSquaredDistance(origin));
+                    Text msg = Text.literal(String.format("[Echoes] Nearest %s at %s (%s, %.1f blocks).",
+                                    id,
+                                    formatBlockPos(marker.pos()),
+                                    marker.world().getValue(),
+                                    distance))
+                            .formatted(Formatting.GOLD);
+                    source.sendFeedback(() -> msg, false);
+                    return 1;
+                })
+                .orElseGet(() -> {
+                    source.sendError(Text.literal("[Echoes] No recorded placement for " + id + " in this dimension yet."));
+                    return 0;
+                });
+    }
+
+    private static String formatBlockPos(BlockPos pos) {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+    }
+
+    private static int listStructures(ServerCommandSource source) {
+        var ids = Herobrine.structureManager().definitionIds();
+        if (ids.isEmpty()) {
+            source.sendFeedback(() -> Text.literal("[Echoes] No structure definitions loaded.").formatted(Formatting.GRAY), false);
+            return 1;
+        }
+        source.sendFeedback(() -> Text.literal("[Echoes] Known structures:").formatted(Formatting.AQUA), false);
+        ids.stream()
+                .sorted(Comparator.comparing(Identifier::toString))
+                .forEach(id -> source.sendFeedback(
+                        () -> Text.literal(" - " + shortStructureName(id) + " (" + id + ")").formatted(Formatting.DARK_AQUA),
+                        false));
+        return 1;
+    }
+
+    private static Identifier normalizeStructureId(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        List<Identifier> ids = Herobrine.structureManager().definitionIds();
+        if (ids.isEmpty()) {
+            return null;
+        }
+        Identifier parsed = Identifier.tryParse(trimmed);
+        Identifier exact = matchStructureId(ids, parsed);
+        if (exact != null) {
+            return exact;
+        }
+        Identifier coerced = parsed == null ? null : Identifier.tryParse(Herobrine.MOD_ID + ":" + ensureStructurePath(parsed.getPath()));
+        exact = matchStructureId(ids, coerced);
+        if (exact != null) {
+            return exact;
+        }
+        String token = sanitizeStructureToken(trimmed);
+        Identifier tokenMatch = findByToken(ids, token);
+        if (tokenMatch != null) {
+            return tokenMatch;
+        }
+        if (!token.endsWith(".json")) {
+            token += ".json";
+        }
+        String fallbackPath = ensureStructurePath(token);
+        Identifier fallback = Identifier.tryParse(Herobrine.MOD_ID + ":" + fallbackPath);
+        return matchStructureId(ids, fallback);
+    }
+
+    private static Identifier matchStructureId(List<Identifier> ids, Identifier candidate) {
+        if (candidate == null) {
+            return null;
+        }
+        return ids.stream().filter(candidate::equals).findFirst().orElse(null);
+    }
+
+    private static Identifier findByToken(List<Identifier> ids, String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        return ids.stream()
+                .filter(id -> matchesToken(id, token))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static boolean matchesToken(Identifier id, String token) {
+        String path = id.getPath();
+        if (path.equalsIgnoreCase(token)) {
+            return true;
+        }
+        String shortName = shortStructureName(id);
+        if (shortName.equalsIgnoreCase(token)) {
+            return true;
+        }
+        String strippedToken = stripJsonSuffix(token);
+        return stripJsonSuffix(shortName).equalsIgnoreCase(strippedToken);
+    }
+
+    private static String stripJsonSuffix(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.endsWith(".json") ? value.substring(0, value.length() - 5) : value;
+    }
+
+    private static String sanitizeStructureToken(String raw) {
+        String token = raw.replace('\\', '/').trim();
+        int colon = token.indexOf(':');
+        if (colon >= 0) {
+            token = token.substring(colon + 1);
+        }
+        int marker = token.indexOf("echoes/structures/");
+        if (marker >= 0) {
+            token = token.substring(marker + "echoes/structures/".length());
+        }
+        int slash = token.lastIndexOf('/');
+        if (slash >= 0) {
+            token = token.substring(slash + 1);
+        }
+        return token;
+    }
+
+    private static String ensureStructurePath(String path) {
+        String normalized = path.replace('\\', '/').trim();
+        if (!normalized.endsWith(".json")) {
+            normalized = normalized + ".json";
+        }
+        if (normalized.startsWith("echoes/structures/")) {
+            return normalized;
+        }
+        int idx = normalized.indexOf("structures/");
+        if (idx >= 0) {
+            return "echoes/" + normalized.substring(idx);
+        }
+        int lastSlash = normalized.lastIndexOf('/');
+        if (lastSlash >= 0) {
+            normalized = normalized.substring(lastSlash + 1);
+        }
+        return "echoes/structures/" + normalized;
+    }
+
+    private static String shortStructureName(Identifier id) {
+        String path = id.getPath();
+        int idx = path.lastIndexOf('/');
+        return idx >= 0 ? path.substring(idx + 1) : path;
     }
 
     private static EncounterDirector director() {

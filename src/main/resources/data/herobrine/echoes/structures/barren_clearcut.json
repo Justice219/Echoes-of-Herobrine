@@ -1,0 +1,25 @@
+{
+  "min_suspicion": 12.0,
+  "weight": 0.45,
+  "cooldown_ticks": 7200,
+  "range": 24,
+  "dimensions": ["OVERWORLD"],
+  "biome_tags": ["minecraft:is_forest"],
+  "effects": ["deforest"],
+  "effect_radius": 16,
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 1, "dy": -1, "dz": 0, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": -1, "dy": -1, "dz": 0, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": 1, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": -1, "block": "minecraft:coarse_dirt", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:netherrack"},
+      {"dx": 0, "dy": 1, "dz": 0, "block": "minecraft:redstone_torch"},
+      {"dx": 1, "dy": 0, "dz": 0, "block": "minecraft:campfire"},
+      {"dx": -1, "dy": 0, "dz": 0, "block": "minecraft:soul_lantern"},
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:dead_bush"},
+      {"dx": 0, "dy": 0, "dz": -1, "block": "minecraft:dead_bush"}
+    ]
+  }
+}

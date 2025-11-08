@@ -34,11 +34,11 @@ Deliver the most advanced, atmospheric, and replayable Herobrine experience on F
 
 ## Implementation Status (Nov 2025 Snapshot)
 - Suspicion tracker, encounter director shell, and `/echoes` command suite landed; config migration from *From the Fog* is live.
-- Canonical shrine ritual scaffolded (netherrack + gold + flint and steel) with suspicion spikes; apparition entity + loot loop still pending.
-- Runtime config service + chat-driven operator controls (intensity, modules, shrine toggle) are implemented; GUI overlay remains on roadmap.
+- Canonical shrine ritual now fully gates the experience: nothing escalates until operators perform it, at which point the lone global broadcast “Herobrine joined the game.” fires and the apparition loop begins.
+- Runtime config service, `/echoes debug hud` overlay toggle, and shrine/manifestation controls are implemented. Manifestations no longer spam chat—only the shrine announcement appears globally, preserving the myth for survival players.
 - Modrinth deploy automation in place for every build to speed beta iteration.
 - QA harness seeded with `/echoes test <scenario>` so designers can trigger suspicion spikes or encounter pings without external tooling.
-- New aggression pressure scheduler now sits beside the director so idle suspicion automatically spills into progressively more violent manifestations—servers that ignore warning signs will still feel hunted.
+- Aggression scheduler sits beside the director but now respects the summoning gate and day-based caps (Day 0 = 1 ambient encounter, +1 per in-game day up to 5). This lets us deliver the requested “slow corruption” arc over multiple Minecraft weeks.
 
 ## Near-Term Deliverables
 - **Shrine & Apparition Loop** – Finalize the shrine summoning flow with a bespoke apparition entity that leverages the dedicated skin, scripted spawn VO/SFX, loot hooks, and deterministic despawn logic tied to encounter director phases.
@@ -57,10 +57,10 @@ Deliver the most advanced, atmospheric, and replayable Herobrine experience on F
 Echoes should import *From the Fog*’s lore files, sound banks, and config toggles through a migration wizard, while extending them with richer AI states and server replication.
 
 ## Experience Overview
-1. **Seeding Phase** – Totems, corrupted runes, and whispered chat logs hint at presence; players can craft sensor items to track anomalies.
-2. **Escalation Phase** – Herobrine’s AI tags anchor points (beds, beacons, storage rooms) and seeds apparitions, sabotage, and weather control tied to player fears.
-3. **Revelation Phase** – Multiplayer events (e.g., shared visions, time distortion) force teams to coordinate or risk permanent world scars.
-4. **Pursuit Phase** – Boss-like cat-and-mouse sequences with custom abilities unlocked when players attempt banishment rituals or overuse cursed tech.
+1. **Dormant Legend (Pre-Summon)** – The world is calm. No manifestations play, but villages, journals, and ruins whisper about Herobrine. Only lore drops and migration content appear.
+2. **First Omen Days (0‑3 in-game days after the shrine)** – Ritual success spawns the apparition, plays one Enderman-stare sting, and posts “Herobrine joined the game.” to chat. All other encounters are silent world changes (leafless trees, misplaced blocks, sightings behind trees). Aggression scheduler allows one ambient event on Day 0, two on Day 1, etc.
+3. **Escalation (Week 1‑2)** – Personas assert themselves with differentiated behaviors (Watcher stalking beds, Trickster slipping diaries into chests, Hunter engaging in mines). Multiplayer experiences stay synchronized without ever dumping text in chat; operators rely on `/echoes debug hud` or audit logs.
+4. **Corruption Arc (Week 3+)** – If ignored, Herobrine becomes destructive: sand pyramids consume villages, Nether veins bleed into forests, and optional “save corruption” sequences scramble chunks. This arc is opt-in via config but forms the canonical finale after roughly three in-game weeks.
 
 ## Feature Requirements
 
@@ -79,8 +79,13 @@ Echoes should import *From the Fog*’s lore files, sound banks, and config togg
 - [ ] 30+ scare templates (apparitions, environmental glitches, NPC possession) each with tuning parameters.
 - [ ] Ritual crafting system with multi-block setups, requiring reagents sourced from Nether, End, and overworld ruins.
 - [ ] “Echo structures” (abandoned shrines, redstone scribbles, void rifts) procedurally inserted into unexplored chunks; configurably rare to avoid world clutter.
+  - [ ] Abandoned shrine remnants unlocked once the ritual fires; golden crosses half-buried in moss, occasionally hiding village diaries.
+  - [ ] “Redstone scribbles” that braid dust/repeaters across the landscape during the escalation phase.
+  - [ ] Late-game void rifts (crying obsidian + soul fire) that only appear during the corruption stage and optionally corrupt terrain.
 - [ ] Banishment arcs split into research, preparation, encounter, aftermath; each arc spans several in-game days.
 - [ ] Canonical shrine summoning (netherrack-on-gold altar) that allows players to intentionally invoke Herobrine, spawning bespoke manifestations and loot hooks.
+- [ ] Lore artifacts seeded in-world (villager diaries, journals in strongholds) that unlock progressively grimmer entries the longer Herobrine remains summoned.
+- [ ] Ambient persona behaviors (footsteps, bedside sightings, hunter taps) that scale with corruption stages and never rely on chat spam.
 
 ### Modularity & Developer Tooling
 - [ ] Every manifestation, ritual, persona, and lore entry defined via discrete data modules (`data/echoes/<module>/...`) so content can be added/removed without code changes.
@@ -131,7 +136,7 @@ Echoes should import *From the Fog*’s lore files, sound banks, and config togg
 - Hooks into popular claim mods and Fabric API events to respect protections.
 - Provide patch notes & detection for conflicting Herobrine mods (option to disable them or run in compatibility mode).
 
-### Tooling & Pipeline
+- `/echoes debug hud on|off [player]` renders a top-left overlay (suspicion, director phase, deltas) for QA without spoiling immersion. Only players with the HUD enabled receive manifestation text.
 - Dev command `/echoes debug` enabling free-cam spectating of Herobrine entity.
 - Content creator sandbox world plus documentation for adding scares.
 - Optional analytics hook (event counts, scare success) via server log emitters; no external network calls unless server explicitly enables webhooks.

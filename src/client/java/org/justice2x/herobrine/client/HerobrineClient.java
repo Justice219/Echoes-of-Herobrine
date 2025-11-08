@@ -39,8 +39,11 @@ public class HerobrineClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(TestMenuSyncPayload.ID,
                 (payload, context) -> TestMenuClientState.handle(payload));
         ClientPlayNetworking.registerGlobalReceiver(DebugHudPayload.ID,
-                (payload, context) -> DebugHudClientState.handle(payload));
+                (payload, context) -> context.client().execute(() -> DebugHudClientState.handle(payload)));
         HudRenderCallback.EVENT.register(new DebugHudClientState());
         EntityRendererRegistry.register(HerobrineEntities.HEROBRINE_APPARITION, HerobrineApparitionRenderer::new);
+        EntityRendererRegistry.register(HerobrineEntities.POSSESSED_SHEEP, net.minecraft.client.render.entity.SheepEntityRenderer::new);
+        EntityRendererRegistry.register(HerobrineEntities.POSSESSED_COW, net.minecraft.client.render.entity.CowEntityRenderer::new);
+        EntityRendererRegistry.register(HerobrineEntities.POSSESSED_PIG, net.minecraft.client.render.entity.PigEntityRenderer::new);
     }
 }

@@ -1,0 +1,27 @@
+{
+  "persona": "trickster",
+  "command": "candle_sputter",
+  "title": "Candle Sputter",
+  "description": "Nearby torches dim and spit embers as if the room exhaled.",
+  "cooldown_ticks": 820,
+  "weight": 0.8,
+  "duration_ticks": 80,
+  "suspicion_delta": 1.4,
+  "min_suspicion": 0.3,
+  "shared_vision": true,
+  "tags": [
+    "light",
+    "torch",
+    "audio"
+  ],
+  "persona_tags": [
+    "TRICKSTER",
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.candle.extinguish"
+  ],
+  "phases": [
+    "SEEDING"
+  ]
+}

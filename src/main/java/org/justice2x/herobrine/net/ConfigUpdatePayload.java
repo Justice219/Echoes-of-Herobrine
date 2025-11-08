@@ -14,6 +14,7 @@ public record ConfigUpdatePayload(Action action, double intensity, boolean boolV
 
     public enum Action {
         INTENSITY,
+        TIMELINE,
         SHRINE,
         MODULE
     }
@@ -45,6 +46,10 @@ public record ConfigUpdatePayload(Action action, double intensity, boolean boolV
         return new ConfigUpdatePayload(Action.INTENSITY, value, false, null);
     }
 
+    public static ConfigUpdatePayload timeline(double days) {
+        return new ConfigUpdatePayload(Action.TIMELINE, days, false, null);
+    }
+
     public static ConfigUpdatePayload shrine(boolean enabled) {
         return new ConfigUpdatePayload(Action.SHRINE, 0.0, enabled, null);
     }
@@ -52,4 +57,5 @@ public record ConfigUpdatePayload(Action action, double intensity, boolean boolV
     public static ConfigUpdatePayload module(String id, boolean enabled) {
         return new ConfigUpdatePayload(Action.MODULE, 0.0, enabled, id);
     }
+
 }

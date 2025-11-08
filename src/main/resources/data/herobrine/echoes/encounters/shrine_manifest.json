@@ -20,5 +20,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.lightning_bolt.thunder"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

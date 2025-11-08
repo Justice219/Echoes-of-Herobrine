@@ -1,0 +1,24 @@
+{
+  "min_suspicion": 18.0,
+  "weight": 0.35,
+  "cooldown_ticks": 8400,
+  "range": 32,
+  "dimensions": ["OVERWORLD"],
+  "biome_tags": ["minecraft:is_plains"],
+  "effects": ["vacate_village", "spawn_white_animals"],
+  "effect_radius": 20,
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:soul_soil", "replace_existing": true},
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:bell"},
+      {"dx": 1, "dy": -1, "dz": 0, "block": "minecraft:polished_deepslate", "replace_existing": true},
+      {"dx": -1, "dy": -1, "dz": 0, "block": "minecraft:polished_deepslate", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": 1, "block": "minecraft:polished_deepslate", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": -1, "block": "minecraft:polished_deepslate", "replace_existing": true},
+      {"dx": 1, "dy": 0, "dz": 0, "block": "minecraft:candle"},
+      {"dx": -1, "dy": 0, "dz": 0, "block": "minecraft:candle"},
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:candle"},
+      {"dx": 0, "dy": 0, "dz": -1, "block": "minecraft:candle"}
+    ]
+  }
+}

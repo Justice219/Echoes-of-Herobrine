@@ -33,13 +33,23 @@ public final class LoreRegistry {
         return Collections.unmodifiableMap(entries);
     }
 
+    public Optional<LoreEntry> entry(Identifier id) {
+        return Optional.ofNullable(entries.get(id));
+    }
+
     public void unlock(ServerPlayerEntity player, Identifier entryId) {
+        unlock(player, entryId, false);
+    }
+
+    public void unlock(ServerPlayerEntity player, Identifier entryId, boolean notify) {
         LoreEntry entry = entries.get(entryId);
         if (entry == null) {
             return;
         }
         unlocked.computeIfAbsent(player.getUuid(), key -> new HashSet<>()).add(entryId);
-        player.sendMessage(Text.literal("[Echoes] Lore unlocked: " + entry.title()).formatted(net.minecraft.util.Formatting.AQUA), false);
+        if (notify) {
+            player.sendMessage(Text.literal("[Echoes] Lore unlocked: " + entry.title()).formatted(net.minecraft.util.Formatting.AQUA), false);
+        }
     }
 
     public Set<LoreEntry> entriesFor(ServerPlayerEntity player) {

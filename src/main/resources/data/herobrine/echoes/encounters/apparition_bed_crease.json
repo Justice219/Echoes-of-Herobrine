@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.villager.ambient"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

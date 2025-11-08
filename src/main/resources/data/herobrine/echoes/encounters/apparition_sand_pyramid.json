@@ -1,0 +1,26 @@
+{
+  "persona": "omen",
+  "title": "Desert Monolith",
+  "description": "A perfect sand pyramid capped with a redstone torch rises just offshore—straight from the alpha-era myths.",
+  "cooldown_ticks": 2000,
+  "weight": 0.35,
+  "duration_ticks": 200,
+  "suspicion_delta": 7.0,
+  "min_suspicion": 11.0,
+  "shared_vision": true,
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
+  ],
+  "tags": [
+    "sand_pyramid",
+    "desert",
+    "classic"
+  ],
+  "persona_tags": [
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:block.sand.place"
+  ]
+}

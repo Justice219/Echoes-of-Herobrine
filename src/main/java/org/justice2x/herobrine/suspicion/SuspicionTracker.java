@@ -2,9 +2,7 @@ package org.justice2x.herobrine.suspicion;
 
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
-import org.justice2x.herobrine.Herobrine;
 import net.minecraft.util.math.ChunkPos;
-
 import org.justice2x.herobrine.Herobrine;
 
 import java.util.ArrayDeque;
@@ -15,7 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
 /**
  * Central store for all Herobrine suspicion values (players, chunks, structures).
@@ -27,11 +24,13 @@ public final class SuspicionTracker {
     private static final double MIN_SUSPICION = 0.0;
     private static final double MAX_SUSPICION = 100.0;
     private static final double DECAY_PER_SECOND = 0.02; // baseline decay back to calm
+    private static final double BASELINE_GROWTH_PER_SECOND = 0.35;
     private static final int HISTORY_LIMIT = 10;
 
     private final Map<UUID, SuspicionLedger> playerSuspicion = new ConcurrentHashMap<>();
     private final Map<WorldAnchor, SuspicionLedger> chunkSuspicion = new ConcurrentHashMap<>();
     private final Map<Identifier, SuspicionLedger> structureSuspicion = new ConcurrentHashMap<>();
+    private volatile double lastStageBaseline = MIN_SUSPICION;
 
     public void purge() {
         playerSuspicion.clear();
@@ -40,9 +39,15 @@ public final class SuspicionTracker {
     }
 
     public void tick(long gameTime) {
-        playerSuspicion.entrySet().removeIf(entry -> entry.getValue().tick(gameTime));
-        chunkSuspicion.entrySet().removeIf(entry -> entry.getValue().tick(gameTime));
-        structureSuspicion.entrySet().removeIf(entry -> entry.getValue().tick(gameTime));
+        double baseline = computeStageBaseline(gameTime);
+        lastStageBaseline = baseline;
+        playerSuspicion.entrySet().removeIf(entry -> entry.getValue().tick(gameTime, baseline));
+        chunkSuspicion.entrySet().removeIf(entry -> entry.getValue().tick(gameTime, MIN_SUSPICION));
+        structureSuspicion.entrySet().removeIf(entry -> entry.getValue().tick(gameTime, MIN_SUSPICION));
+    }
+
+    public double stageBaseline() {
+        return lastStageBaseline;
     }
 
     public double adjustPlayer(UUID playerId, double delta, long gameTime, String reason) {
@@ -115,6 +120,41 @@ public final class SuspicionTracker {
         );
     }
 
+    private double computeStageBaseline(long gameTime) {
+        if (!Herobrine.isSummoned()) {
+            return MIN_SUSPICION;
+        }
+        long summonTick = Herobrine.summonTick();
+        if (summonTick < 0 || gameTime < summonTick) {
+            return MIN_SUSPICION;
+        }
+        double days = Math.max(0.0, (gameTime - summonTick) / 24000.0);
+        boolean destructive = Herobrine.configService().config().corruptionDestructive();
+        double timeline = Math.max(4.0, Herobrine.configService().config().corruptionTimelineDays());
+        double omenEnd = timeline * (3.0 / 14.0);
+        double escalationEnd = timeline * (10.0 / 14.0);
+        double corruptionEnd = timeline;
+        if (days < omenEnd) {
+            return lerp(18.0, 40.0, omenEnd <= 0 ? 1.0 : days / omenEnd);
+        }
+        if (days < escalationEnd) {
+            double span = Math.max(0.001, escalationEnd - omenEnd);
+            double end = destructive ? 70.0 : 65.0;
+            return lerp(40.0, end, (days - omenEnd) / span);
+        }
+        if (!destructive) {
+            return 70.0;
+        }
+        double span = Math.max(0.001, corruptionEnd - escalationEnd);
+        double capped = Math.min(days, corruptionEnd);
+        return lerp(70.0, 95.0, (capped - escalationEnd) / span);
+    }
+
+    private static double lerp(double start, double end, double progress) {
+        double clamped = Math.max(0.0, Math.min(1.0, progress));
+        return start + (end - start) * clamped;
+    }
+
     private static final class SuspicionLedger {
         private double value = 0.0;
         private long lastGameTime = -1;
@@ -140,17 +180,27 @@ public final class SuspicionTracker {
             return value;
         }
 
-        synchronized boolean tick(long gameTime) {
-            if (lastGameTime >= 0 && gameTime > lastGameTime && value > MIN_SUSPICION) {
+        synchronized boolean tick(long gameTime, double baseline) {
+            if (lastGameTime >= 0 && gameTime > lastGameTime) {
                 long elapsedTicks = gameTime - lastGameTime;
                 double elapsedSeconds = elapsedTicks / 20.0;
-                double decay = elapsedSeconds * DECAY_PER_SECOND;
-                if (decay > 0) {
-                    value = Math.max(MIN_SUSPICION, value - decay);
+                if (baseline > MIN_SUSPICION) {
+                    double clampedBaseline = clamp(baseline);
+                    if (value < clampedBaseline) {
+                        double catchUp = elapsedSeconds * BASELINE_GROWTH_PER_SECOND;
+                        if (catchUp > 0) {
+                            value = Math.min(clampedBaseline, value + catchUp);
+                        }
+                    }
+                } else if (value > MIN_SUSPICION) {
+                    double decay = elapsedSeconds * DECAY_PER_SECOND;
+                    if (decay > 0) {
+                        value = Math.max(MIN_SUSPICION, value - decay);
+                    }
                 }
             }
             lastGameTime = Math.max(lastGameTime, gameTime);
-            return value <= MIN_SUSPICION && history.isEmpty();
+            return baseline <= MIN_SUSPICION && value <= MIN_SUSPICION && history.isEmpty();
         }
 
         synchronized double value() {

@@ -1,0 +1,26 @@
+{
+  "persona": "watcher",
+  "command": "tunnel_scratch",
+  "title": "Tunnel Scratch",
+  "description": "Fresh gouges appear in tunnel walls, pointing deeper underground.",
+  "cooldown_ticks": 1000,
+  "weight": 0.65,
+  "duration_ticks": 120,
+  "suspicion_delta": 1.8,
+  "min_suspicion": 0.8,
+  "shared_vision": true,
+  "tags": [
+    "tunnel_mark",
+    "mineshaft",
+    "hint"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.deepslate.break"
+  ],
+  "phases": [
+    "SEEDING"
+  ]
+}

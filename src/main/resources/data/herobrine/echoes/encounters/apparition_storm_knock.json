@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:weather.rain.thunder"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

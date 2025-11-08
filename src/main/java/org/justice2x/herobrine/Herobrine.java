@@ -3,12 +3,19 @@ package org.justice2x.herobrine;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.resource.ResourceType;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
@@ -19,11 +26,15 @@ import org.justice2x.herobrine.command.EchoesCommand;
 import org.justice2x.herobrine.compat.claim.ClaimIntegrationService;
 import org.justice2x.herobrine.config.ConfigService;
 import org.justice2x.herobrine.encounter.AggressionScheduler;
+import org.justice2x.herobrine.encounter.CorruptionStage;
+import org.justice2x.herobrine.encounter.PersonaAmbientBehaviors;
 import org.justice2x.herobrine.encounter.EncounterDefinitionReloadListener;
 import org.justice2x.herobrine.encounter.EncounterDirector;
+import org.justice2x.herobrine.encounter.PossessedAnimalSpawner;
 import org.justice2x.herobrine.entity.HerobrineEntities;
 import org.justice2x.herobrine.lore.LoreEntryReloadListener;
 import org.justice2x.herobrine.lore.LoreRegistry;
+import org.justice2x.herobrine.lore.LoreDropService;
 import org.justice2x.herobrine.debug.DebugHudService;
 import org.justice2x.herobrine.migration.FogMigrationService;
 import org.justice2x.herobrine.net.ConfigMenuSyncPayload;
@@ -42,6 +53,9 @@ import org.justice2x.herobrine.ritual.ShrineRituals;
 import org.justice2x.herobrine.suspicion.SuspicionTracker;
 import org.justice2x.herobrine.structure.EchoStructureManager;
 import org.justice2x.herobrine.structure.EchoStructureReloadListener;
+import org.justice2x.herobrine.structure.CorruptionStructureSpawner;
+import org.justice2x.herobrine.world.SummoningState;
+import org.justice2x.herobrine.world.RealityAnomalyService;
 import org.justice2x.herobrine.telemetry.PerformanceTelemetry;
 import org.justice2x.herobrine.testing.TestScenarioRegistry;
 
@@ -65,6 +79,14 @@ public class Herobrine implements ModInitializer {
     private static final PlayerSettingsService PLAYER_SETTINGS = new PlayerSettingsService();
     private static final AggressionScheduler AGGRESSION = new AggressionScheduler();
     private static final DebugHudService DEBUG_HUD = new DebugHudService();
+    private static final LoreDropService LORE_DROPS = new LoreDropService();
+    private static final PersonaAmbientBehaviors AMBIENT_BEHAVIORS = new PersonaAmbientBehaviors();
+    private static final PossessedAnimalSpawner POSSESSED_ANIMALS = new PossessedAnimalSpawner();
+    private static final RealityAnomalyService REALITY_ANOMALIES = new RealityAnomalyService();
+    private static final CorruptionStructureSpawner CORRUPTION_STRUCTURES = new CorruptionStructureSpawner();
+    private static SummoningState SUMMONING_STATE;
+    private static volatile boolean SUMMONED = false;
+    private static volatile long SUMMON_TICK = -1;
 
     static {
         ENCOUNTER_DIRECTOR.attachConfigService(CONFIG_SERVICE);
@@ -101,6 +123,27 @@ public class Herobrine implements ModInitializer {
             var player = context.player();
             context.server().execute(() -> handleTestRun(player, payload));
         });
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (world.isClient() || hand != Hand.MAIN_HAND || !(player instanceof ServerPlayerEntity serverPlayer)) {
+                return ActionResult.PASS;
+            }
+            if (!(entity instanceof VillagerEntity) || !(world instanceof ServerWorld serverWorld)) {
+                return ActionResult.PASS;
+            }
+            return LORE_DROPS.tryOfferDiary(serverPlayer, serverWorld);
+        });
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (world.isClient() || hand != Hand.MAIN_HAND || !(player instanceof ServerPlayerEntity serverPlayer)) {
+                return ActionResult.PASS;
+            }
+            if (!(world instanceof ServerWorld serverWorld)) {
+                return ActionResult.PASS;
+            }
+            if (serverWorld.getBlockEntity(hitResult.getBlockPos()) instanceof ChestBlockEntity chest) {
+                LORE_DROPS.trySeedChest(serverPlayer, serverWorld, chest);
+            }
+            return ActionResult.PASS;
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 server.execute(() -> PLAYER_SETTINGS.sync(handler.getPlayer(), false)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
@@ -111,18 +154,32 @@ public class Herobrine implements ModInitializer {
             SUSPICION_TRACKER.tick(time);
             AGGRESSION.tick(server);
             DEBUG_HUD.tick(server, time);
+            AMBIENT_BEHAVIORS.tick(server);
+            POSSESSED_ANIMALS.tick(server);
+            CORRUPTION_STRUCTURES.tick(server);
+            REALITY_ANOMALIES.tick(server);
         });
         ServerTickEvents.END_SERVER_TICK.register(STRUCTURE_MANAGER::tick);
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             AUDIT_LOG.attach(server);
             PLAYER_SETTINGS.attach(server);
+            SUMMONING_STATE = SummoningState.get(server.getOverworld());
+            if (SUMMONING_STATE.isSummoned()) {
+                SUMMONED = true;
+                SUMMON_TICK = SUMMONING_STATE.summonTick();
+                LOGGER.info("[Echoes] Restored shrine summoning at tick {}.", SUMMON_TICK);
+            } else {
+                SUMMONED = false;
+                SUMMON_TICK = -1;
+            }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             SUSPICION_TRACKER.purge();
             AUDIT_LOG.detach();
             PLAYER_SETTINGS.detach();
             DEBUG_HUD.clear();
+            SUMMONING_STATE = null;
         });
     }
 
@@ -174,6 +231,59 @@ public class Herobrine implements ModInitializer {
         return DEBUG_HUD;
     }
 
+    public static AggressionScheduler aggressionScheduler() {
+        return AGGRESSION;
+    }
+
+    public static long daysSinceSummon(ServerWorld world) {
+        if (!SUMMONED || SUMMON_TICK < 0) {
+            return -1;
+        }
+        ServerWorld overworld = world.getServer() != null ? world.getServer().getOverworld() : world;
+        long currentTick = overworld != null ? overworld.getTime() : world.getTime();
+        long delta = currentTick - SUMMON_TICK;
+        return delta < 0 ? -1 : delta / 24000L;
+    }
+
+    public static CorruptionStage corruptionStage(ServerWorld world) {
+        if (!SUMMONED || SUMMON_TICK < 0) {
+            return CorruptionStage.DORMANT;
+        }
+        long days = daysSinceSummon(world);
+        boolean destructive = CONFIG_SERVICE.config().corruptionDestructive();
+        double timeline = CONFIG_SERVICE.config().corruptionTimelineDays();
+        return CorruptionStage.fromDays(days, destructive, timeline);
+    }
+
+    public static boolean isSummoned() {
+        return SUMMONED;
+    }
+
+    public static long summonTick() {
+        return SUMMON_TICK;
+    }
+
+    public static void markSummoned(ServerWorld world) {
+        if (SUMMONED) {
+            return;
+        }
+        SUMMONED = true;
+        SUMMON_TICK = world.getTime();
+        LOGGER.info("[Echoes] Ritual summoning acknowledged at tick {}", SUMMON_TICK);
+        SummoningState state = ensureSummoningState(world);
+        state.markSummoned(SUMMON_TICK);
+        if (world.getServer() != null) {
+            world.getServer().getPlayerManager().broadcast(Text.literal("Herobrine joined the game.").formatted(Formatting.GRAY), false);
+        }
+    }
+
+    private static SummoningState ensureSummoningState(ServerWorld world) {
+        if (SUMMONING_STATE == null) {
+            SUMMONING_STATE = SummoningState.get(world);
+        }
+        return SUMMONING_STATE;
+    }
+
     public static void sendConfigMenu(ServerPlayerEntity player, boolean openScreen) {
         var config = CONFIG_SERVICE.config();
         var modules = ENCOUNTER_DIRECTOR.moduleIds().stream()
@@ -185,7 +295,12 @@ public class Herobrine implements ModInitializer {
                     return new ConfigMenuSyncPayload.ModuleEntry(id.toString(), display, CONFIG_SERVICE.isModuleEnabled(id.toString()));
                 })
                 .toList();
-        ConfigMenuSyncPayload payload = new ConfigMenuSyncPayload(config.globalIntensity(), config.shrineEnabled(), modules, openScreen);
+        ConfigMenuSyncPayload payload = new ConfigMenuSyncPayload(
+                config.globalIntensity(),
+                config.corruptionTimelineDays(),
+                config.shrineEnabled(),
+                modules,
+                openScreen);
         ServerPlayNetworking.send(player, payload);
     }
 
@@ -198,6 +313,17 @@ public class Herobrine implements ModInitializer {
                                 player.getName().getString(), String.format(java.util.Locale.US, "%.2f", value))
                         .formatted(Formatting.GOLD);
                 player.getCommandSource().getServer().getPlayerManager().broadcast(notice, false);
+                sendConfigMenu(player, false);
+            }
+            case TIMELINE -> {
+                double days = Math.max(4.0, Math.min(28.0, payload.intensity()));
+                CONFIG_SERVICE.update(cfg -> cfg.setCorruptionTimelineDays(days));
+                double speed = 14.0 / days;
+                player.sendMessage(Text.translatable("command.echoes.config.timeline",
+                                player.getName().getString(),
+                                String.format(java.util.Locale.US, "%.1f", days),
+                                String.format(java.util.Locale.US, "%.2f", speed))
+                        .formatted(Formatting.GOLD), false);
                 sendConfigMenu(player, false);
             }
             case SHRINE -> {
@@ -245,4 +371,5 @@ public class Herobrine implements ModInitializer {
             }
         }, () -> player.sendMessage(Text.translatable("screen.echoes.test.invalid", id.toString()).formatted(Formatting.RED), false));
     }
+
 }

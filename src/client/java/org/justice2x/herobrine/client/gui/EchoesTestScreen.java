@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
  */
 public class EchoesTestScreen extends Screen {
 
+    private static final int COLOR_WHITE = 0xFFFFFFFF;
+
     private final Screen parent;
     private List<String> scenarios;
     private String filter = "";
@@ -90,7 +92,7 @@ public class EchoesTestScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, this.title, this.width / 2, 20, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, this.title, this.width / 2, 20, COLOR_WHITE);
     }
 
     @Override

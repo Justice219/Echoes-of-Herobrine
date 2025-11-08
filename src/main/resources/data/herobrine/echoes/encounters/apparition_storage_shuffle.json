@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:block.chest.open"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

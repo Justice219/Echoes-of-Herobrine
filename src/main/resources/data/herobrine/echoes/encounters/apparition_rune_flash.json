@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.enchantment_table.use"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

@@ -2,6 +2,9 @@ package org.justice2x.herobrine.encounter;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.math.random.Random;
 import org.justice2x.herobrine.Herobrine;
 import org.justice2x.herobrine.suspicion.SuspicionSnapshot;
@@ -38,23 +41,32 @@ public final class AggressionScheduler {
     private long lastCheckTick = 0L;
     private long lastManifestTick = -1L;
     private double pressure = 0.0;
+    private double lastThreshold = 0.5;
+    private long currentDay = -1L;
+    private int eventsToday = 0;
+    private int dayLimit = 0;
 
     public void tick(MinecraftServer server) {
         if (server == null) {
             return;
         }
-        if (server.getPlayerManager().getPlayerList().isEmpty()) {
+        if (!Herobrine.isSummoned() || server.getPlayerManager().getPlayerList().isEmpty()) {
             soften();
             return;
         }
-        long time = server.getOverworld().getTime();
+        ServerWorld overworld = server.getOverworld();
+        long time = overworld.getTime();
+        if (!canFireToday(time, overworld)) {
+            soften();
+            return;
+        }
         if (time - lastCheckTick < CHECK_INTERVAL_TICKS) {
             return;
         }
         lastCheckTick = time;
 
         SuspicionSnapshot snapshot = Herobrine.suspicionTracker().snapshot();
-        accumulatePressure(time, snapshot);
+        accumulatePressure(overworld, time, snapshot);
         if (Herobrine.encounterDirector().isPaused()) {
             return;
         }
@@ -62,9 +74,10 @@ public final class AggressionScheduler {
         if (pressure < threshold) {
             return;
         }
-        boolean fired = pushManifestation(server, snapshot);
+        boolean fired = pushManifestation(server, snapshot, overworld);
         if (fired) {
             lastManifestTick = time;
+            eventsToday++;
             pressure *= 0.35;
         } else {
             pressure = Math.min(1.0, pressure + 0.08);
@@ -75,23 +88,29 @@ public final class AggressionScheduler {
         pressure = Math.max(0.0, pressure - DECAY_RATE);
     }
 
-    private void accumulatePressure(long gameTime, SuspicionSnapshot snapshot) {
+    private void accumulatePressure(ServerWorld world, long gameTime, SuspicionSnapshot snapshot) {
         double avg = snapshot.averagePlayerSuspicion();
         double hottest = snapshot.maxPlayerSuspicion();
         double idleTicks = lastManifestTick < 0 ? gameTime : Math.max(0, gameTime - lastManifestTick);
         double idleBoost = Math.min(0.35, idleTicks / 6000.0);
-        pressure = Math.min(1.0, pressure + BASE_ACCUMULATION + avg * AVG_WEIGHT + hottest * HOT_WEIGHT + idleBoost);
+        double nightBoost = isNight(world.getTimeOfDay()) ? 0.08 : 0.0;
+        pressure = Math.min(1.0, pressure + BASE_ACCUMULATION + avg * AVG_WEIGHT + hottest * HOT_WEIGHT + idleBoost + nightBoost);
     }
 
     private double computeThreshold(long time) {
         double idleTicks = lastManifestTick < 0 ? time : Math.max(0, time - lastManifestTick);
         double idleFactor = Math.min(0.3, idleTicks / 12000.0);
-        return Math.max(0.25, 0.65 - idleFactor);
+        double base = Math.max(0.25, 0.65 - idleFactor);
+        boolean night = isNight(time);
+        double threshold = night ? Math.max(0.15, base - 0.1) : base;
+        lastThreshold = threshold;
+        return threshold;
     }
 
-    private boolean pushManifestation(MinecraftServer server, SuspicionSnapshot snapshot) {
+    private boolean pushManifestation(MinecraftServer server, SuspicionSnapshot snapshot, ServerWorld overworld) {
         ServerPlayerEntity target = pickTarget(server, snapshot);
         if (target == null) {
+            Herobrine.debugHud().announce(server, Text.literal("[Echoes] Aggression idle: no eligible player.").formatted(Formatting.DARK_PURPLE));
             return false;
         }
         EncounterDirector director = Herobrine.encounterDirector();
@@ -99,8 +118,17 @@ public final class AggressionScheduler {
         AggressionTier tier = AggressionTier.from(pressure, suspicion);
         EncounterPersona persona = director.resolvePersona(target.getUuid());
         Collection<EncounterDefinition> definitions = director.definitionsView();
-        List<EncounterDefinition> pool = buildPool(definitions, director.phase(), persona, suspicion + tier.suspicionBonus(), tier);
+        CorruptionStage stage = Herobrine.corruptionStage(overworld);
+        List<EncounterDefinition> pool = buildPool(
+                definitions,
+                director.phase(),
+                persona,
+                suspicion + tier.suspicionBonus(),
+                tier,
+                stage == CorruptionStage.OMEN
+        );
         if (pool.isEmpty()) {
+            Herobrine.debugHud().announce(server, Text.literal("[Echoes] Aggression idle: no encounter matches current tier.").formatted(Formatting.GRAY));
             return false;
         }
         EncounterDefinition choice = pool.get(random.nextInt(pool.size()));
@@ -112,7 +140,75 @@ public final class AggressionScheduler {
                 director.isSandbox(target.getUuid()),
                 true
         );
-        return director.trigger(choice.id(), context);
+        boolean fired = director.trigger(choice.id(), context);
+        if (fired) {
+            Herobrine.debugHud().announce(server,
+                    Text.literal(String.format("[Echoes] Aggression fired %s at %s (pressure %.2f ≥ %.2f).",
+                            choice.id().getPath(),
+                            target.getName().getString(),
+                            pressure,
+                            lastThreshold))
+                            .formatted(Formatting.RED));
+        } else {
+            Herobrine.debugHud().announce(server,
+                    Text.literal("[Echoes] Aggression attempt failed to start module " + choice.id()).formatted(Formatting.GRAY));
+        }
+        return fired;
+    }
+
+    private boolean canFireToday(long time, ServerWorld world) {
+        long day = time / 24000L;
+        if (day != currentDay) {
+            currentDay = day;
+            eventsToday = 0;
+            dayLimit = computeDailyLimit(world);
+        }
+        return eventsToday < dayLimit;
+    }
+
+    private int computeDailyLimit(ServerWorld world) {
+        if (!Herobrine.isSummoned()) {
+            return 0;
+        }
+        long days = Herobrine.daysSinceSummon(world);
+        if (days < 0) {
+            return 0;
+        }
+        CorruptionStage stage = Herobrine.corruptionStage(world);
+        int progressive = (int) Math.min(5, Math.max(1, days + 1));
+        int base = switch (stage) {
+            case DORMANT -> 0;
+            case OMEN -> Math.min(progressive, 2);
+            case ESCALATION -> Math.max(2, progressive);
+            case CORRUPTION -> 5;
+        };
+        int limit = isNight(world.getTimeOfDay()) ? base + 1 : base;
+        if (stage == CorruptionStage.OMEN) {
+            limit = Math.max(limit, 2);
+            limit = Math.min(limit, 3);
+        }
+        return limit;
+    }
+
+    public double pressure() {
+        return pressure;
+    }
+
+    public int eventsToday() {
+        return eventsToday;
+    }
+
+    public int dayLimit() {
+        return dayLimit;
+    }
+
+    public double currentThreshold() {
+        return lastThreshold;
+    }
+
+    public long ticksUntilNextCheck(long time) {
+        long elapsed = time - lastCheckTick;
+        return Math.max(0, CHECK_INTERVAL_TICKS - Math.max(0, elapsed));
     }
 
     private ServerPlayerEntity pickTarget(MinecraftServer server, SuspicionSnapshot snapshot) {
@@ -140,7 +236,8 @@ public final class AggressionScheduler {
                                                 EncounterPhase phase,
                                                 EncounterPersona persona,
                                                 double effectiveSuspicion,
-                                                AggressionTier tier) {
+                                                AggressionTier tier,
+                                                boolean omenStage) {
         List<EncounterDefinition> violent = new ArrayList<>();
         List<EncounterDefinition> calm = new ArrayList<>();
         for (EncounterDefinition definition : definitions) {
@@ -151,6 +248,9 @@ public final class AggressionScheduler {
                 continue;
             }
             if (effectiveSuspicion < definition.tuning().minSuspicion()) {
+                continue;
+            }
+            if (omenStage && isAggressive(definition)) {
                 continue;
             }
             if (isAggressive(definition)) {
@@ -171,6 +271,11 @@ public final class AggressionScheduler {
         List<EncounterDefinition> pool = new ArrayList<>(violent);
         pool.addAll(calm);
         return pool;
+    }
+
+    private static boolean isNight(long worldTime) {
+        long dayTime = worldTime % 24000L;
+        return dayTime >= 13000 && dayTime <= 23000;
     }
 
     private boolean isAggressive(EncounterDefinition definition) {

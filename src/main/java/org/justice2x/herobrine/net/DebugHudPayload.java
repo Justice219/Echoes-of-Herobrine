@@ -15,10 +15,22 @@ public record DebugHudPayload(
         double chunkMax,
         double globalIntensity,
         String phase,
+        String phaseDescription,
         boolean paused,
         int moduleCount,
         double lastDelta,
-        String lastReason
+        String lastReason,
+        boolean summoned,
+        String corruptionStage,
+        long daysSinceSummon,
+        long dayTimeTicks,
+        double aggressionThreshold,
+        long aggressionNextCheckTicks,
+        double aggressionPressure,
+        int eventsToday,
+        int dayLimit,
+        boolean corruptionDestructive,
+        double stageBaseline
 ) implements CustomPayload {
 
     public static final CustomPayload.Id<DebugHudPayload> ID =
@@ -35,12 +47,26 @@ public record DebugHudPayload(
         double chunkMax = buf.readDouble();
         double intensity = buf.readDouble();
         String phase = buf.readString();
+        String phaseDescription = buf.readString();
         boolean paused = buf.readBoolean();
         int modules = buf.readVarInt();
         double lastDelta = buf.readDouble();
         String lastReason = buf.readString();
+        boolean summoned = buf.readBoolean();
+        String stage = buf.readString();
+        long daysSinceSummon = buf.readLong();
+        long dayTimeTicks = buf.readLong();
+        double threshold = buf.readDouble();
+        long nextCheck = buf.readLong();
+        double pressure = buf.readDouble();
+        int events = buf.readVarInt();
+        int limit = buf.readVarInt();
+        boolean destructive = buf.readBoolean();
+        double stageBaseline = buf.readDouble();
         return new DebugHudPayload(visible, playerSuspicion, playerAverage, playerMax, chunkAverage, chunkMax,
-                intensity, phase, paused, modules, lastDelta, lastReason);
+                intensity, phase, phaseDescription, paused, modules, lastDelta, lastReason, summoned, stage, daysSinceSummon,
+                dayTimeTicks, threshold, nextCheck,
+                pressure, events, limit, destructive, stageBaseline);
     }
 
     private void write(RegistryByteBuf buf) {
@@ -52,10 +78,22 @@ public record DebugHudPayload(
         buf.writeDouble(chunkMax);
         buf.writeDouble(globalIntensity);
         buf.writeString(phase);
+        buf.writeString(phaseDescription);
         buf.writeBoolean(paused);
         buf.writeVarInt(moduleCount);
         buf.writeDouble(lastDelta);
         buf.writeString(lastReason);
+        buf.writeBoolean(summoned);
+        buf.writeString(corruptionStage);
+        buf.writeLong(daysSinceSummon);
+        buf.writeLong(dayTimeTicks);
+        buf.writeDouble(aggressionThreshold);
+        buf.writeLong(aggressionNextCheckTicks);
+        buf.writeDouble(aggressionPressure);
+        buf.writeVarInt(eventsToday);
+        buf.writeVarInt(dayLimit);
+        buf.writeBoolean(corruptionDestructive);
+        buf.writeDouble(stageBaseline);
     }
 
     @Override

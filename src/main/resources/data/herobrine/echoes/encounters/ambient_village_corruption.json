@@ -1,0 +1,26 @@
+{
+  "persona": "omen",
+  "title": "Village Rot",
+  "description": "Villagers whisper as nether brick growths replace roofs and leaves.",
+  "cooldown_ticks": 2200,
+  "weight": 0.35,
+  "duration_ticks": 160,
+  "suspicion_delta": 6.5,
+  "min_suspicion": 12.0,
+  "shared_vision": true,
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "village_corruption",
+    "classic",
+    "danger"
+  ],
+  "persona_tags": [
+    "OMEN"
+  ],
+  "audio_cues": [
+    "minecraft:entity.wither.spawn"
+  ]
+}

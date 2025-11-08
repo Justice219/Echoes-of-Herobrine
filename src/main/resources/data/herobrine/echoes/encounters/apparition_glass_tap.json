@@ -19,5 +19,9 @@
   ],
   "audio_cues": [
     "minecraft:block.glass.hit"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

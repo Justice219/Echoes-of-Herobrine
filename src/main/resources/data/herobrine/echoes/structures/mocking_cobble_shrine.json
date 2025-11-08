@@ -1,0 +1,36 @@
+{
+  "min_suspicion": 11.0,
+  "weight": 0.32,
+  "cooldown_ticks": 7600,
+  "range": 28,
+  "dimensions": ["OVERWORLD"],
+  "biome_tags": ["minecraft:is_plains", "minecraft:is_forest"],
+  "template": {
+    "blocks": [
+      {"dx": 0, "dy": -1, "dz": 0, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 1, "dy": -1, "dz": 0, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 2, "dy": -1, "dz": 0, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": 1, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 1, "dy": -1, "dz": 1, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 2, "dy": -1, "dz": 1, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 0, "dy": -1, "dz": 2, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 1, "dy": -1, "dz": 2, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 2, "dy": -1, "dz": 2, "block": "minecraft:stone_bricks", "replace_existing": true},
+
+      {"dx": 0, "dy": 0, "dz": 0, "block": "minecraft:cobblestone_wall"},
+      {"dx": 2, "dy": 0, "dz": 0, "block": "minecraft:cobblestone_wall"},
+      {"dx": 0, "dy": 0, "dz": 2, "block": "minecraft:cobblestone_wall"},
+      {"dx": 2, "dy": 0, "dz": 2, "block": "minecraft:cobblestone_wall"},
+      {"dx": 1, "dy": 0, "dz": 0, "block": "minecraft:stone_brick_wall"},
+      {"dx": 1, "dy": 0, "dz": 2, "block": "minecraft:cobblestone"},
+      {"dx": 0, "dy": 0, "dz": 1, "block": "minecraft:furnace"},
+      {"dx": 1, "dy": 0, "dz": 1, "block": "minecraft:cobblestone"},
+      {"dx": 2, "dy": 0, "dz": 1, "block": "minecraft:crafting_table"},
+      {"dx": 1, "dy": 1, "dz": 1, "block": "minecraft:redstone_torch"},
+      {"dx": 2, "dy": -1, "dz": -1, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 2, "dy": 0, "dz": -1, "block": "minecraft:torch"},
+      {"dx": 1, "dy": -1, "dz": 3, "block": "minecraft:stone_bricks", "replace_existing": true},
+      {"dx": 1, "dy": 0, "dz": 3, "block": "minecraft:lantern"}
+    ]
+  }
+}

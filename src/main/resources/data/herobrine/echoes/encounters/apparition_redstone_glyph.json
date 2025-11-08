@@ -1,0 +1,27 @@
+{
+  "persona": "trickster",
+  "title": "Redstone Glyph Storm",
+  "description": "Crimson dust spirals into sigils while thunder builds—matching the old forum reports of rune circles.",
+  "cooldown_ticks": 1300,
+  "weight": 0.7,
+  "duration_ticks": 120,
+  "suspicion_delta": 5.0,
+  "min_suspicion": 6.0,
+  "shared_vision": true,
+  "phases": [
+    "SEEDING",
+    "ESCALATION",
+    "REVELATION"
+  ],
+  "tags": [
+    "redstone",
+    "ritual",
+    "storm"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:entity.lightning_bolt.thunder"
+  ]
+}

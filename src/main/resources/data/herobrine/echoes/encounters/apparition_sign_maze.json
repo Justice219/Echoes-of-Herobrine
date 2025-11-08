@@ -1,0 +1,26 @@
+{
+  "persona": "trickster",
+  "title": "Sign Maze",
+  "description": "Corridors of blank oak signs box you in, spelling ARG ciphers from the 2011 forum threads.",
+  "cooldown_ticks": 1400,
+  "weight": 0.5,
+  "duration_ticks": 140,
+  "suspicion_delta": 5.1,
+  "min_suspicion": 7.0,
+  "shared_vision": true,
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
+  ],
+  "tags": [
+    "classic",
+    "glyph",
+    "omen_sign"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.sign.hit"
+  ]
+}

@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:block.crop.break"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

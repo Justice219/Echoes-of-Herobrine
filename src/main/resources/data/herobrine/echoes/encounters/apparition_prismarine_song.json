@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.guardian.ambient"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

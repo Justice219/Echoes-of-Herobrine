@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:item.totem.use"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

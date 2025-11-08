@@ -1,0 +1,26 @@
+{
+  "persona": "watcher",
+  "command": "static_flicker",
+  "title": "Static Flicker",
+  "description": "Air shimmers with pale motes as if the world briefly desynced.",
+  "cooldown_ticks": 700,
+  "weight": 0.85,
+  "duration_ticks": 90,
+  "suspicion_delta": 1.3,
+  "min_suspicion": 0.2,
+  "shared_vision": true,
+  "tags": [
+    "glitch",
+    "visual",
+    "audio"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:block.amethyst_block.chime"
+  ],
+  "phases": [
+    "SEEDING"
+  ]
+}

@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:block.anvil.land"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

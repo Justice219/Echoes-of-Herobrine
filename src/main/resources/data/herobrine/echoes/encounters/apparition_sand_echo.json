@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:block.sand.step"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

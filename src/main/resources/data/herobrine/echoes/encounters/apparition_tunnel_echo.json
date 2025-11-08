@@ -1,0 +1,27 @@
+{
+  "persona": "hunter",
+  "title": "Tunnel Echo",
+  "description": "Perfect two-block tunnels carve forward with redstone torches, echoing the oldest creepypasta screenshots.",
+  "cooldown_ticks": 1800,
+  "weight": 0.45,
+  "duration_ticks": 160,
+  "suspicion_delta": 6.0,
+  "min_suspicion": 9.0,
+  "shared_vision": false,
+  "phases": [
+    "ESCALATION",
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "tunnel_mark",
+    "mineshaft",
+    "danger"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.stone.break"
+  ]
+}

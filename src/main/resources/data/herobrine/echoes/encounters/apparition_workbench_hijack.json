@@ -1,0 +1,27 @@
+{
+  "persona": "trickster",
+  "title": "Workbench Hijack",
+  "description": "Herobrine leans over your crafting table, smoke curling from carved tools.",
+  "cooldown_ticks": 1500,
+  "weight": 0.45,
+  "duration_ticks": 140,
+  "suspicion_delta": 5.8,
+  "min_suspicion": 7.5,
+  "shared_vision": true,
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
+  ],
+  "tags": [
+    "apparition",
+    "glyph",
+    "workbench_stare",
+    "workbench_jam"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:block.crafting_table.use"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "persona": "trickster",
+  "command": "pack_shuffle",
+  "title": "Pack Shuffle",
+  "description": "Items slide to unfamiliar slots as if unseen hands rifled through the pack.",
+  "cooldown_ticks": 900,
+  "weight": 0.75,
+  "duration_ticks": 40,
+  "suspicion_delta": 1.0,
+  "min_suspicion": 0.5,
+  "shared_vision": true,
+  "tags": [
+    "inventory",
+    "hint"
+  ],
+  "persona_tags": [
+    "TRICKSTER"
+  ],
+  "audio_cues": [
+    "minecraft:item.armor.equip_leather"
+  ],
+  "phases": [
+    "SEEDING"
+  ]
+}

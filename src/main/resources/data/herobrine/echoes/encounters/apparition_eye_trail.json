@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.azalea.step"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

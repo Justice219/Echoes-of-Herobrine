@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.warden.heartbeat"
+  ],
+  "phases": [
+    "REVELATION",
+    "PURSUIT"
   ]
 }

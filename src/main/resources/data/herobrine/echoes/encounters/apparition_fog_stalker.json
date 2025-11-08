@@ -1,0 +1,26 @@
+{
+  "persona": "watcher",
+  "title": "Fog Stalker",
+  "description": "A dense bank of fog rolls in as white eyes advance from the mist—just like the forum sightings of 2010.",
+  "cooldown_ticks": 1200,
+  "weight": 0.6,
+  "duration_ticks": 140,
+  "suspicion_delta": 4.5,
+  "min_suspicion": 5.0,
+  "shared_vision": true,
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
+  ],
+  "tags": [
+    "fog",
+    "stealth",
+    "apparition"
+  ],
+  "persona_tags": [
+    "WATCHER"
+  ],
+  "audio_cues": [
+    "minecraft:ambient.cave"
+  ]
+}

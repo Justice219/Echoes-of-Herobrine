@@ -15,5 +15,9 @@
   ],
   "audio_cues": [
     "minecraft:block.wood.place"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

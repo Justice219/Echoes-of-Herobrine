@@ -26,6 +26,8 @@ public final class EchoesConfig {
 
     private double globalIntensity = 1.0;
     private boolean shrineEnabled = true;
+    private boolean corruptionDestructive = true;
+    private double corruptionTimelineDays = 14.0;
     private final Map<String, Boolean> moduleToggles = new java.util.HashMap<>();
     private final java.util.List<String> webhookEndpoints = new java.util.ArrayList<>();
 
@@ -43,6 +45,23 @@ public final class EchoesConfig {
 
     public void setShrineEnabled(boolean shrineEnabled) {
         this.shrineEnabled = shrineEnabled;
+    }
+
+    public boolean corruptionDestructive() {
+        return corruptionDestructive;
+    }
+
+    public void setCorruptionDestructive(boolean corruptionDestructive) {
+        this.corruptionDestructive = corruptionDestructive;
+    }
+
+    public double corruptionTimelineDays() {
+        return corruptionTimelineDays;
+    }
+
+    public void setCorruptionTimelineDays(double corruptionTimelineDays) {
+        double clamped = Math.max(4.0, Math.min(28.0, corruptionTimelineDays));
+        this.corruptionTimelineDays = clamped;
     }
 
     public Map<String, Boolean> moduleToggles() {

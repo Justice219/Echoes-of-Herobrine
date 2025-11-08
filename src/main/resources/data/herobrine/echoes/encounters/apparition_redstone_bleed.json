@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:block.redstone_torch.burnout"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION"
   ]
 }

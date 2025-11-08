@@ -18,5 +18,9 @@
   ],
   "audio_cues": [
     "minecraft:block.candle.extinguish"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

@@ -17,5 +17,9 @@
   ],
   "audio_cues": [
     "minecraft:entity.enderman.stare"
+  ],
+  "phases": [
+    "SEEDING",
+    "ESCALATION"
   ]
 }

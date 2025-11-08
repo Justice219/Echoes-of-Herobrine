@@ -18,5 +18,10 @@
   ],
   "audio_cues": [
     "minecraft:block.amethyst_block.chime"
+  ],
+  "phases": [
+    "ESCALATION",
+    "REVELATION",
+    "PURSUIT"
   ]
 }

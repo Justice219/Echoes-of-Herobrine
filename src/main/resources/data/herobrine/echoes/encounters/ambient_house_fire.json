@@ -1,0 +1,27 @@
+{
+  "persona": "hunter",
+  "title": "Kindled Walls",
+  "description": "Floorboards smolder and flames lick across nearby builds.",
+  "cooldown_ticks": 1800,
+  "weight": 0.45,
+  "duration_ticks": 100,
+  "suspicion_delta": 7.5,
+  "min_suspicion": 10.0,
+  "shared_vision": false,
+  "phases": [
+    "ESCALATION",
+    "REVELATION",
+    "PURSUIT"
+  ],
+  "tags": [
+    "house_fire",
+    "danger",
+    "structure"
+  ],
+  "persona_tags": [
+    "HUNTER"
+  ],
+  "audio_cues": [
+    "minecraft:item.flintandsteel.use"
+  ]
+}

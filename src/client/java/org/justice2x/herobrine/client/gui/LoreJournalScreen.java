@@ -12,6 +12,10 @@ import java.util.List;
 
 public class LoreJournalScreen extends Screen {
 
+    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_MUTED = 0xFFAAAAAA;
+    private static final int COLOR_GOLD = 0xFFFFD700;
+
     private final List<LoreClientState.LoreEntryClient> entries;
     private LoreClientState.LoreEntryClient selected;
     private final int listWidth;
@@ -48,17 +52,17 @@ public class LoreJournalScreen extends Screen {
         int panelX = listWidth + 40;
         int panelWidth = this.width - panelX - 20;
         int panelY = 40;
-        context.drawText(textRenderer, this.title, panelX, panelY - 20, 0xFFFFFF, true);
+        context.drawText(textRenderer, this.title, panelX, panelY - 20, COLOR_WHITE, true);
         if (selected == null) {
-            context.drawText(textRenderer, Text.translatable("screen.echoes.journal.empty"), panelX, panelY, 0xAAAAAA, false);
+            context.drawText(textRenderer, Text.translatable("screen.echoes.journal.empty"), panelX, panelY, COLOR_MUTED, false);
             return;
         }
-        context.drawText(textRenderer, Text.literal(selected.title()), panelX, panelY, 0xFFD700, true);
-        context.drawText(textRenderer, Text.translatable("screen.echoes.journal.source", selected.source()), panelX, panelY + 12, 0xAAAAAA, false);
+        context.drawText(textRenderer, Text.literal(selected.title()), panelX, panelY, COLOR_GOLD, true);
+        context.drawText(textRenderer, Text.translatable("screen.echoes.journal.source", selected.source()), panelX, panelY + 12, COLOR_MUTED, false);
         List<OrderedText> lines = textRenderer.wrapLines(Text.literal(selected.body()), panelWidth);
         int textY = panelY + 30;
         for (OrderedText line : lines) {
-            context.drawText(textRenderer, line, panelX, textY, 0xFFFFFF, false);
+            context.drawText(textRenderer, line, panelX, textY, COLOR_WHITE, false);
             textY += 10;
         }
     }
